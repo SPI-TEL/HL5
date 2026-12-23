@@ -246,7 +246,7 @@
         </section>
     </div>
 
-    <!-- TABELA DETALHADA -->
+    <!-- TABELA DETALHADA (COLUNAS ORDENÁVEIS AO CLICAR) -->
     <section class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center justify-between mb-2.5 gap-2">
             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">DETALHAMENTO OPERACIONAL DAS DEMANDAS</h3>
@@ -257,18 +257,36 @@
         </div>
         <div class="overflow-x-auto max-h-96 border border-slate-100 rounded-lg">
             <table class="w-full text-xs text-left text-slate-600 min-w-[1000px]">
-                <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10">
+                <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10 select-none">
                     <tr>
-                        <th class="py-2.5 px-3">Site</th>
-                        <th class="py-2.5 px-3">OS PRISMA</th>
-                        <th class="py-2.5 px-3">Cidade</th>
-                        <th class="py-2.5 px-3">Área</th>
-                        <th class="py-2.5 px-3">Coordenador</th>
-                        <th class="py-2.5 px-3">Criação</th>
-                        <th class="py-2.5 px-3">Previsão Execução</th>
-                        <th class="py-2.5 px-3">Situação</th>
-                        <th class="py-2.5 px-3 text-center">Reprogramações</th>
-                        <th class="py-2.5 px-3 text-center">Ação</th>
+                        <th onclick="ordenarTabela('site')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Site <i id="sort-icon-site" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('os')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            OS PRISMA <i id="sort-icon-os" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('cidade')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Cidade <i id="sort-icon-cidade" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('area')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Área <i id="sort-icon-area" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('coordenador')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Coordenador <i id="sort-icon-coordenador" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('dataIso')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Criação <i id="sort-icon-dataIso" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('previsaoIso')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Previsão Execução <i id="sort-icon-previsaoIso" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('situacao')" class="py-2.5 px-3 cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Situação <i id="sort-icon-situacao" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th onclick="ordenarTabela('reprogramacao')" class="py-2.5 px-3 text-center cursor-pointer hover:bg-slate-100 transition whitespace-nowrap">
+                            Reprogramações <i id="sort-icon-reprogramacao" class="fa-solid fa-sort text-slate-300 ml-1 text-[10px]"></i>
+                        </th>
+                        <th class="py-2.5 px-3 text-center whitespace-nowrap">Ação</th>
                     </tr>
                 </thead>
                 <tbody id="tbody-detalhes" class="divide-y divide-slate-100"></tbody>
@@ -341,6 +359,10 @@
         let dadosGlobais = [];
         let dadosFiltradosAtuais = [];
         let siteEmEdicao = null;
+
+        // Estado da ordenação da tabela de detalhamento
+        let ordenacaoColuna = null;
+        let ordenacaoAsc = true;
 
         let chartEvolucaoObj = null;
         let chartMotivosObj = null;
@@ -618,11 +640,64 @@
                 });
             });
 
+            if (ordenacaoColuna) {
+                aplicarOrdenacaoNosDados();
+            }
+
             atualizarKPIsEFinanceiro(dadosFiltradosAtuais);
             atualizarGraficoEvolucao(dadosFiltradosAtuais);
             atualizarGraficoMotivos(dadosFiltradosAtuais);
             atualizarTabelaAreaEChartSituacao(dadosFiltradosAtuais);
             atualizarTabelaDetalhes(dadosFiltradosAtuais);
+        }
+
+        function ordenarTabela(coluna) {
+            if (ordenacaoColuna === coluna) {
+                ordenacaoAsc = !ordenacaoAsc;
+            } else {
+                ordenacaoColuna = coluna;
+                ordenacaoAsc = true;
+            }
+
+            const colunas = ['site', 'os', 'cidade', 'area', 'coordenador', 'dataIso', 'previsaoIso', 'situacao', 'reprogramacao'];
+            colunas.forEach(c => {
+                const icon = document.getElementById(`sort-icon-${c}`);
+                if (!icon) return;
+                if (c === coluna) {
+                    icon.className = ordenacaoAsc
+                        ? 'fa-solid fa-sort-up text-sky-600 ml-1 text-[10px]'
+                        : 'fa-solid fa-sort-down text-sky-600 ml-1 text-[10px]';
+                } else {
+                    icon.className = 'fa-solid fa-sort text-slate-300 ml-1 text-[10px]';
+                }
+            });
+
+            aplicarOrdenacaoNosDados();
+            atualizarTabelaDetalhes(dadosFiltradosAtuais);
+            filtrarTabela();
+        }
+
+        function aplicarOrdenacaoNosDados() {
+            const col = ordenacaoColuna;
+            const dir = ordenacaoAsc ? 1 : -1;
+
+            dadosFiltradosAtuais.sort((a, b) => {
+                let va = a[col] ?? '';
+                let vb = b[col] ?? '';
+
+                if (col === 'reprogramacao' || col === 'os') {
+                    const na = parseFloat(String(va).replace(/\D/g, '')) || 0;
+                    const nb = parseFloat(String(vb).replace(/\D/g, '')) || 0;
+                    if (na !== nb) return (na - nb) * dir;
+                }
+
+                const sa = String(va).trim();
+                const sb = String(vb).trim();
+                if (!sa && sb) return 1;
+                if (sa && !sb) return -1;
+
+                return sa.localeCompare(sb, 'pt-BR', { numeric: true, sensitivity: 'base' }) * dir;
+            });
         }
 
         function parseMoeda(str) {
@@ -841,7 +916,6 @@
                 <td class="p-2 text-center text-purple-800 font-black bg-purple-100/60">${totSc}</td>
             </tr>`;
 
-            // Pizza: Motivos de Reprogramação (padding amplo e rótulos maiores sem cortes)
             const ctxR = document.getElementById('chartReprogramacao').getContext('2d');
             if (chartReprogramacaoObj) chartReprogramacaoObj.destroy();
             const rLab = Object.keys(reprogramacaoContagem), rVal = Object.values(reprogramacaoContagem);
@@ -858,29 +932,23 @@
                     plugins: {
                         legend: { display: false },
                         datalabels: {
-                            display: rTot > 0,
-                            clip: false,
-                            color: '#1e293b',
+                            display: rTot > 0, clip: false, color: '#1e293b',
                             font: { size: 11, weight: 'bold', family: 'Inter, sans-serif' },
-                            textAlign: 'center',
-                            anchor: 'end',
-                            align: 'end',
-                            offset: 6,
+                            textAlign: 'center', anchor: 'end', align: 'end', offset: 6,
                             formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${((v/rTot)*100).toFixed(1)}%)`
                         }
                     }
                 }
             });
 
-            // Rosca: Situação da Atividade (Verde = Executada em Campo | Laranja = Pendente Execução)
             const ctxS = document.getElementById('chartSituacao').getContext('2d');
             if (chartSituacaoObj) chartSituacaoObj.destroy();
             const sLab = Object.keys(situacaoContagem), sVal = Object.values(situacaoContagem);
             const getColorSituacao = (label) => {
                 const n = normalizarTexto(label);
-                if (n.includes('executada')) return '#10b981'; // Verde
-                if (n.includes('pendente') && !n.includes('vivo')) return '#f59e0b'; // Laranja
-                if (n.includes('vivo')) return '#8b5cf6'; // Roxo
+                if (n.includes('executada')) return '#10b981';
+                if (n.includes('pendente') && !n.includes('vivo')) return '#f59e0b';
+                if (n.includes('vivo')) return '#8b5cf6';
                 return '#0284c7';
             };
             chartSituacaoObj = new Chart(ctxS, {
@@ -895,13 +963,9 @@
                     plugins: {
                         legend: { display: false },
                         datalabels: {
-                            clip: false,
-                            color: '#1e293b',
+                            clip: false, color: '#1e293b',
                             font: { size: 11, weight: 'bold', family: 'Inter, sans-serif' },
-                            textAlign: 'center',
-                            anchor: 'end',
-                            align: 'end',
-                            offset: 6,
+                            textAlign: 'center', anchor: 'end', align: 'end', offset: 6,
                             formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${dados.length ? ((v/dados.length)*100).toFixed(1) : 0}%)`
                         }
                     }
