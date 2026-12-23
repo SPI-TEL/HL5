@@ -12,11 +12,14 @@
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
     <!-- PapaParse para CSV -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <!-- ExcelJS para Exportação .xlsx com Imagens dos Gráficos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; }
+        .valor-oculto { filter: blur(6px); user-select: none; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-4 space-y-4">
@@ -28,25 +31,26 @@
                 <i class="fa-solid fa-clock-rotate-left text-2xl"></i>
             </div>
             <div>
-                <div class="flex items-center space-x-3 flex-wrap">
-                    <h1 class="text-lg md:text-xl font-bold tracking-tight text-white">CONTROLE DE DEMANDA DE HL5 (5G)</h1>
-                    <span id="badge-status" class="text-xs font-semibold text-sky-400 bg-sky-950/80 border border-sky-800/80 px-2.5 py-0.5 rounded-md">
-                        <i class="fa-solid fa-spinner fa-spin mr-1"></i> Conectando...
-                    </span>
-                </div>
+                <h1 class="text-lg md:text-xl font-bold tracking-tight text-white">CONTROLE DE DEMANDA DE HL5 (5G)</h1>
                 <p class="text-xs text-slate-300 mt-0.5">
-                    Contrato Vivo • Acompanhamento Gerencial de Ativação • Planta Interna & Rede de Acesso
+                    Contrato Vivo • Acompanhamento Gerencial de Ativação • PLIN SPI
                 </p>
             </div>
         </div>
 
-        <div class="flex items-center space-x-3 w-full md:w-auto justify-end">
+        <div class="flex items-center flex-wrap gap-2.5 w-full md:w-auto justify-end">
             <div class="text-right hidden lg:block mr-2">
-                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Última Sincronização</p>
-                <p id="hora-sincronizacao" class="text-sm font-bold text-white font-mono">--:--:--</p>
+                <p class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Última Alteração</p>
+                <p id="hora-alteracao" class="text-sm font-bold text-white font-mono">--/--/---- --:--:--</p>
             </div>
 
-            <button onclick="carregarDados(true)" class="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
+            <!-- Flag para Ocultar/Mostrar Valores -->
+            <button id="btn-toggle-valores" onclick="toggleValores()" class="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs px-3.5 py-2.5 rounded-xl transition" title="Ocultar ou mostrar valores financeiros">
+                <i id="icon-toggle-valores" class="fa-regular fa-eye"></i>
+                <span id="txt-toggle-valores">Ocultar Valores</span>
+            </button>
+
+            <button onclick="carregarDados()" class="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
                 <i class="fa-solid fa-arrows-rotate"></i>
                 <span>Sincronizar</span>
             </button>
@@ -56,124 +60,113 @@
                 <span>Relatório / PDF</span>
             </button>
 
-            <button onclick="exportarCSV()" class="flex items-center space-x-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
+            <button onclick="exportarExcelGerencial()" id="btn-exportar" class="flex items-center space-x-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
                 <i class="fa-solid fa-file-excel"></i>
                 <span>Exportar Base</span>
             </button>
         </div>
     </header>
 
-    <!-- BARRA COMPACTA DE SINCRONIZAÇÃO -->
-    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 flex items-center justify-between text-xs text-emerald-800">
-        <div class="flex items-center space-x-2">
-            <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-            <span><strong>Sucesso:</strong> Base de dados sincronizada e atualizada em tempo real com a planilha.</span>
-        </div>
-        <span class="text-[11px] font-semibold text-amber-800 bg-amber-100/70 border border-amber-200 px-2.5 py-0.5 rounded-md">
-            Objetivo: Redução de Pendências & Agilidade nas Ativações 5G
-        </span>
-    </div>
-
-    <!-- CARDS DE KPIS (6 COLUNAS COMPACTAS) -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+    <!-- CARDS DE KPIS (6 COLUNAS) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         
         <!-- 1. Total Demandas -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32">
             <div class="flex justify-between items-center text-slate-400">
-                <span class="text-[9px] font-bold uppercase tracking-wider">Total Demandas</span>
-                <i class="fa-solid fa-circle-info text-[11px] text-slate-400"></i>
+                <span class="text-[10px] font-bold uppercase tracking-wider">Total Demandas</span>
+                <i class="fa-solid fa-circle-info text-xs text-slate-400"></i>
             </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-recebidas" class="text-2xl font-black text-slate-800">0</p>
-                <span class="text-[9px] bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded font-bold">Baremo: R$ 166,72</span>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-recebidas" class="text-3xl font-black text-slate-800">0</p>
+                <span class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-bold valor-financeiro">Baremo: R$ 166,72</span>
             </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-total-prisma" class="text-xs font-black text-slate-800">R$ 0,00</p>
-            </div>
-        </div>
-
-        <!-- 2. Passivos -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26 border-l-4 border-l-sky-500">
-            <div class="flex justify-between items-center">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-sky-600">Passivos</span>
-                <i class="fa-solid fa-boxes-packing text-[11px] text-sky-500"></i>
-            </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-passivos" class="text-2xl font-black text-sky-600">0</p>
-                <span id="pct-passivos" class="text-[9px] bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded font-bold">0% do total</span>
-            </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-passivos-prisma" class="text-xs font-black text-sky-700">R$ 0,00</p>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-total-prisma" class="text-xs font-black text-slate-800 valor-financeiro">R$ 0,00</p>
             </div>
         </div>
 
-        <!-- 3. Programados -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26 border-l-4 border-l-indigo-500">
+        <!-- 2. Programados -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32 border-l-4 border-l-indigo-500">
             <div class="flex justify-between items-center">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-indigo-600">Programados</span>
-                <i class="fa-solid fa-calendar-check text-[11px] text-indigo-500"></i>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Programados</span>
+                <i class="fa-solid fa-calendar-check text-xs text-indigo-500"></i>
             </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-programados" class="text-2xl font-black text-indigo-600">0</p>
-                <span id="pct-programados" class="text-[9px] bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-bold">0% do total</span>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-programados" class="text-3xl font-black text-indigo-600">0</p>
+                <span id="pct-programados" class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-prog-prisma" class="text-xs font-black text-indigo-700">R$ 0,00</p>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-prog-prisma" class="text-xs font-black text-indigo-700 valor-financeiro">R$ 0,00</p>
             </div>
         </div>
 
-        <!-- 4. Executadas -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26 border-l-4 border-l-emerald-500">
+        <!-- 3. Executadas -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32 border-l-4 border-l-emerald-500">
             <div class="flex justify-between items-center">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-emerald-600">Executadas</span>
-                <i class="fa-solid fa-circle-check text-[11px] text-emerald-500"></i>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Executadas</span>
+                <i class="fa-solid fa-circle-check text-xs text-emerald-500"></i>
             </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-executadas" class="text-2xl font-black text-emerald-600">0</p>
-                <span id="pct-executadas" class="text-[9px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded font-bold">0% do total</span>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-executadas" class="text-3xl font-black text-emerald-600">0</p>
+                <span id="pct-executadas" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-exec-prisma" class="text-xs font-black text-emerald-700">R$ 0,00</p>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-exec-prisma" class="text-xs font-black text-emerald-700 valor-financeiro">R$ 0,00</p>
             </div>
         </div>
 
-        <!-- 5. Pendentes -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26 border-l-4 border-l-amber-500">
+        <!-- 4. Pendentes -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32 border-l-4 border-l-amber-500">
             <div class="flex justify-between items-center">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-amber-600">Pendentes</span>
-                <i class="fa-solid fa-hourglass-half text-[11px] text-amber-500"></i>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Pendentes</span>
+                <i class="fa-solid fa-hourglass-half text-xs text-amber-500"></i>
             </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-pendentes" class="text-2xl font-black text-amber-600">0</p>
-                <span id="pct-pendentes" class="text-[9px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-bold">0% do total</span>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-pendentes" class="text-3xl font-black text-amber-600">0</p>
+                <span id="pct-pendentes" class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-pend-prisma" class="text-xs font-black text-amber-700">R$ 0,00</p>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-pend-prisma" class="text-xs font-black text-amber-700 valor-financeiro">R$ 0,00</p>
             </div>
         </div>
 
-        <!-- 6. Impedimento VIVO -->
-        <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-26 border-l-4 border-l-purple-500">
+        <!-- 5. IMPED. TEL -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32 border-l-4 border-l-sky-500">
             <div class="flex justify-between items-center">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-purple-600">Imped. VIVO</span>
-                <i class="fa-solid fa-triangle-exclamation text-[11px] text-purple-500"></i>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600">IMPED. TEL</span>
+                <i class="fa-solid fa-screwdriver-wrench text-xs text-sky-500"></i>
             </div>
-            <div class="flex items-baseline justify-between my-0.5">
-                <p id="kpi-vivo" class="text-2xl font-black text-purple-600">0</p>
-                <span id="pct-vivo" class="text-[9px] bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-bold">0% do total</span>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-tel" class="text-3xl font-black text-sky-600">0</p>
+                <span id="pct-tel" class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
-            <div class="border-t border-slate-100 pt-1 text-right">
-                <p id="fin-vivo-prisma" class="text-xs font-black text-purple-700">R$ 0,00</p>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-tel-prisma" class="text-xs font-black text-sky-700 valor-financeiro">R$ 0,00</p>
+            </div>
+        </div>
+
+        <!-- 6. IMPED. VIVO -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between h-32 border-l-4 border-l-purple-500">
+            <div class="flex justify-between items-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600">Imped. VIVO</span>
+                <i class="fa-solid fa-triangle-exclamation text-xs text-purple-500"></i>
+            </div>
+            <div class="flex items-baseline justify-between my-1">
+                <p id="kpi-vivo" class="text-3xl font-black text-purple-600">0</p>
+                <span id="pct-vivo" class="text-[10px] bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold">0% do total</span>
+            </div>
+            <div class="border-t border-slate-100 pt-1.5 text-right">
+                <p id="fin-vivo-prisma" class="text-xs font-black text-purple-700 valor-financeiro">R$ 0,00</p>
             </div>
         </div>
 
     </section>
 
-    <!-- PAINEL DE FILTROS REORGANIZADO -->
+    <!-- PAINEL DE FILTROS MÚLTIPLA ESCOLHA -->
     <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
             <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                <i class="fa-solid fa-filter text-sky-500 mr-1.5"></i>Filtros de Pesquisa
+                <i class="fa-solid fa-filter text-sky-500 mr-1.5"></i>Filtros de Pesquisa (Múltipla Escolha)
             </span>
             <button onclick="limparFiltros()" class="flex items-center space-x-1 text-xs text-slate-500 hover:text-rose-600 font-semibold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition border border-slate-200">
                 <i class="fa-solid fa-filter-circle-xmark"></i>
@@ -181,108 +174,8 @@
             </button>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-9 gap-2.5">
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Ano</label>
-                <select id="filtro-ano" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todos os Anos</option>
-                </select>
-            </div>
-            
-            <div class="relative">
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Mês</label>
-                <button type="button" onclick="toggleDropdownMes()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 flex justify-between items-center focus:border-sky-500 outline-none">
-                    <span id="label-meses-sel" class="truncate">Todos os Meses</span>
-                    <i class="fa-solid fa-chevron-down text-slate-400 text-[10px]"></i>
-                </button>
-                
-                <div id="dropdown-meses" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 max-h-56 overflow-y-auto space-y-1">
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="01" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>01 - Janeiro</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="02" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>02 - Fevereiro</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="03" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>03 - Março</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="04" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>04 - Abril</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="05" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>05 - Maio</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="06" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>06 - Junho</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="07" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>07 - Julho</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="08" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>08 - Agosto</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="09" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>09 - Setembro</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="10" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>10 - Outubro</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="11" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>11 - Novembro</span>
-                    </label>
-                    <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                        <input type="checkbox" value="12" class="chk-mes rounded text-sky-600" onchange="atualizarSelecaoMeses()"> <span>12 - Dezembro</span>
-                    </label>
-                </div>
-            </div>
-
-            <!-- NOVO FILTRO ESPECÍFICO POR DATA -->
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Data Criação</label>
-                <input type="date" id="filtro-data" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2 focus:border-sky-500 focus:bg-white outline-none">
-            </div>
-
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Passivo</label>
-                <select id="filtro-passivo" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todos os Status</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Programado</label>
-                <select id="filtro-programado" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todos</option>
-                    <option value="sim">Sim</option>
-                    <option value="nao">Não</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Área Operacional</label>
-                <select id="filtro-area" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todas as Áreas</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Coordenador TEL</label>
-                <select id="filtro-coordenador" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todos os Coordenadores</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Situação Atividade</label>
-                <select id="filtro-situacao" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todas as Situações</option>
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Responsável Pendência</label>
-                <select id="filtro-responsavel" onchange="aplicarFiltros()" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 focus:border-sky-500 focus:bg-white outline-none">
-                    <option value="">Todos os Responsáveis</option>
-                </select>
-            </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5" id="container-filtros">
+            <!-- Gerado dinamicamente via JS -->
         </div>
     </section>
 
@@ -302,10 +195,9 @@
         </div>
     </div>
 
-    <!-- SEÇÃO COM 65% PARA CONSOLIDADO E 35% PARA GRÁFICOS DE PIZZA -->
+    <!-- CONSOLIDADO POR ÁREA (65%) + GRÁFICOS DE PIZZA/ROSCA (35%) -->
     <div class="flex flex-col lg:flex-row gap-4 items-stretch">
         
-        <!-- 1. Consolidado por Área (65% da largura total) -->
         <section class="w-full lg:w-[65%] bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <div>
                 <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">CONSOLIDADO POR ÁREA OPERACIONAL</h3>
@@ -330,10 +222,7 @@
             </div>
         </section>
 
-        <!-- 2. Container dos Gráficos de Pizza/Rosca (35% da largura total) -->
         <div class="w-full lg:w-[35%] flex flex-col sm:flex-row gap-3">
-            
-            <!-- Gráfico 1: Motivos de Reprogramação -->
             <section class="w-full sm:w-1/2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                 <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">MOTIVOS DE REPROGRAMAÇÃO</h3>
                 <div class="h-64 flex items-center justify-center relative">
@@ -341,7 +230,6 @@
                 </div>
             </section>
 
-            <!-- Gráfico 2: Situação da Atividade -->
             <section class="w-full sm:w-1/2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
                 <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">SITUAÇÃO DA ATIVIDADE</h3>
                 <div class="h-64 flex items-center justify-center relative">
@@ -362,7 +250,7 @@
             </div>
         </div>
         <div class="overflow-x-auto max-h-96 border border-slate-100 rounded-xl">
-            <table class="w-full text-xs text-left text-slate-600 min-w-[1100px]">
+            <table class="w-full text-xs text-left text-slate-600 min-w-[1000px]">
                 <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 sticky top-0 z-10">
                     <tr>
                         <th class="py-3 px-4">Site</th>
@@ -373,9 +261,8 @@
                         <th class="py-3 px-4">Criação</th>
                         <th class="py-3 px-4">Previsão Execução</th>
                         <th class="py-3 px-4">Situação</th>
-                        <th class="py-3 px-4">Programação (Vivo)</th>
                         <th class="py-3 px-4 text-center">Reprogramações</th>
-                        <th class="py-3 px-4 text-center">Observações</th>
+                        <th class="py-3 px-4 text-center">Ação</th>
                     </tr>
                 </thead>
                 <tbody id="tbody-detalhes" class="divide-y divide-slate-100"></tbody>
@@ -383,24 +270,53 @@
         </div>
     </section>
 
-    <!-- MODAL DE OBSERVAÇÕES -->
-    <div id="modal-obs" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-100 space-y-4">
+    <!-- MODAL DE AÇÃO -->
+    <div id="modal-acao" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div class="flex items-center space-x-2">
-                    <i class="fa-solid fa-comment-dots text-sky-500 text-lg"></i>
-                    <h4 class="font-bold text-slate-800 text-sm">Observações da Demanda: <span id="modal-site" class="text-sky-600"></span></h4>
+                    <i class="fa-solid fa-pen-to-square text-sky-500 text-lg"></i>
+                    <h4 class="font-bold text-slate-800 text-sm">Editar Demanda: <span id="modal-site" class="text-sky-600"></span></h4>
                 </div>
                 <button onclick="fecharModal()" class="text-slate-400 hover:text-slate-600 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 text-xs text-slate-700 font-mono whitespace-pre-wrap max-h-72 overflow-y-auto leading-relaxed" id="modal-texto">
-                Sem informações cadastradas.
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Situação</label>
+                    <select id="edit-situacao" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-sky-500">
+                        <option value="Pendente Execução">Pendente Execução</option>
+                        <option value="Executada em Campo">Executada em Campo</option>
+                        <option value="Pendencia Vivo">Pendencia Vivo</option>
+                        <option value="Cancelada">Cancelada</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Previsão Execução</label>
+                    <input type="text" id="edit-previsao" placeholder="DD/MM/AAAA" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-sky-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Pendências (Resumo)</label>
+                    <input type="text" id="edit-pendencias" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-sky-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Motivo da Reprogramação</label>
+                    <input type="text" id="edit-motivo-reprog" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-sky-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Observações</label>
+                    <textarea id="edit-obs" rows="4" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 outline-none focus:border-sky-500 font-mono"></textarea>
+                </div>
             </div>
-            <div class="text-right">
-                <button onclick="fecharModal()" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2 rounded-xl transition">
-                    Fechar
+
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button onclick="fecharModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs px-4 py-2 rounded-xl transition">
+                    Cancelar
+                </button>
+                <button onclick="salvarAlteracaoModal()" class="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-4 py-2 rounded-xl transition shadow-md">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Alterações
                 </button>
             </div>
         </div>
@@ -410,54 +326,62 @@
         Chart.register(ChartDataLabels);
 
         const CSV_ORIGINAL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSal4I1LQGFkVZipyOLlY_OMR4LFLofU-dOSHZprenGm0aBMcxuEDNnnHkI5jfeuj7WTNwuVrs1zp65/pub?gid=1085677200&single=true&output=csv';
+        const CSV_ULTIMA_ALTERACAO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSal4I1LQGFkVZipyOLlY_OMR4LFLofU-dOSHZprenGm0aBMcxuEDNnnHkI5jfeuj7WTNwuVrs1zp65/pub?gid=595427590&single=true&output=csv';
+        // Opcional: cole aqui a URL do Web App (doPost) do Google Apps Script para salvar edições direto na planilha
+        const WEB_APP_URL = '';
+
         const PROXY_RAPIDO = 'https://corsproxy.io/?';
         const PROXY_BACKUP = 'https://api.allorigins.win/raw?url=';
-        
+
         let dadosGlobais = [];
+        let dadosFiltradosAtuais = [];
+        let valoresOcultos = false;
+        let siteEmEdicao = null;
+
         let chartEvolucaoObj = null;
         let chartMotivosObj = null;
         let chartReprogramacaoObj = null;
         let chartSituacaoObj = null;
-        let primeiraCarga = true;
+
+        const DEFINICAO_FILTROS = [
+            { id: 'ano', label: 'Ano', campo: 'ano' },
+            { id: 'mes', label: 'Mês', campo: 'mes' },
+            { id: 'passivo', label: 'Passivo', campo: 'programadoVivo' },
+            { id: 'programado', label: 'Programado', campo: 'isProgramado' },
+            { id: 'area', label: 'Área Operacional', campo: 'area' },
+            { id: 'coordenador', label: 'Coordenador TEL', campo: 'coordenador' },
+            { id: 'situacao', label: 'Situação Atividade', campo: 'situacao' },
+            { id: 'responsavel', label: 'Resp. Pendência', campo: 'resumoPendencias' }
+        ];
+        const selecoesFiltros = {};
+        DEFINICAO_FILTROS.forEach(f => selecoesFiltros[f.id] = new Set());
 
         document.addEventListener("DOMContentLoaded", carregarDados);
 
         document.addEventListener("click", (e) => {
-            const container = document.getElementById("dropdown-meses");
-            const btn = e.target.closest("button");
-            if (container && !container.contains(e.target) && (!btn || !btn.getAttribute("onclick")?.includes("toggleDropdownMes"))) {
-                container.classList.add("hidden");
-            }
+            DEFINICAO_FILTROS.forEach(f => {
+                const drop = document.getElementById(`dropdown-${f.id}`);
+                const wrap = document.getElementById(`wrap-${f.id}`);
+                if (drop && wrap && !wrap.contains(e.target)) {
+                    drop.classList.add("hidden");
+                }
+            });
         });
 
-        function toggleDropdownMes() {
-            const dropdown = document.getElementById("dropdown-meses");
-            if (dropdown) dropdown.classList.toggle("hidden");
-        }
-
-        function atualizarSelecaoMeses() {
-            const checkboxes = document.querySelectorAll(".chk-mes:checked");
-            const label = document.getElementById("label-meses-sel");
-            
-            if (checkboxes.length === 0) {
-                label.innerText = "Todos os Meses";
-            } else if (checkboxes.length === 1) {
-                label.innerText = `1 Mês Selecionado`;
+        function toggleValores() {
+            valoresOcultos = !valoresOcultos;
+            document.querySelectorAll('.valor-financeiro').forEach(el => {
+                el.classList.toggle('valor-oculto', valoresOcultos);
+            });
+            const icon = document.getElementById('icon-toggle-valores');
+            const txt = document.getElementById('txt-toggle-valores');
+            if (valoresOcultos) {
+                icon.className = 'fa-regular fa-eye-slash';
+                txt.innerText = 'Mostrar Valores';
             } else {
-                label.innerText = `${checkboxes.length} Meses Selecionados`;
+                icon.className = 'fa-regular fa-eye';
+                txt.innerText = 'Ocultar Valores';
             }
-
-            aplicarFiltros();
-        }
-
-        function abrirModalObs(site, texto) {
-            document.getElementById('modal-site').innerText = site;
-            document.getElementById('modal-texto').innerText = texto || 'Sem observações registradas na Coluna V.';
-            document.getElementById('modal-obs').classList.remove('hidden');
-        }
-
-        function fecharModal() {
-            document.getElementById('modal-obs').classList.add('hidden');
         }
 
         function normalizarTexto(txt) {
@@ -481,23 +405,13 @@
             return '';
         }
 
-        async function carregarDados(forceRefresh = false) {
-            setLoadingStatus(true, "Carregando dados...");
-
+        async function carregarDados() {
             const cacheBuster = `&t=${new Date().getTime()}`;
             const urlPlanilha = CSV_ORIGINAL + cacheBuster;
 
             let csvText = await buscarCSVComTimeout(urlPlanilha);
-
-            if (!csvText) {
-                setLoadingStatus(true, "Conectando via Proxy Rápido...");
-                csvText = await buscarCSVComTimeout(PROXY_RAPIDO + encodeURIComponent(urlPlanilha));
-            }
-
-            if (!csvText) {
-                setLoadingStatus(true, "Conectando via Proxy Backup...");
-                csvText = await buscarCSVComTimeout(PROXY_BACKUP + encodeURIComponent(urlPlanilha));
-            }
+            if (!csvText) csvText = await buscarCSVComTimeout(PROXY_RAPIDO + encodeURIComponent(urlPlanilha));
+            if (!csvText) csvText = await buscarCSVComTimeout(PROXY_BACKUP + encodeURIComponent(urlPlanilha));
 
             if (csvText) {
                 Papa.parse(csvText, {
@@ -507,15 +421,29 @@
                         processarResultados(results.data);
                     }
                 });
-            } else {
-                setLoadingStatus(false, "Erro ao carregar dados", "rose");
             }
+
+            // Atualiza Última Alteração via aba Config (Macro) ou horário local
+            if (CSV_ULTIMA_ALTERACAO) {
+                const urlAlt = CSV_ULTIMA_ALTERACAO + cacheBuster;
+                let alt = await buscarCSVComTimeout(urlAlt);
+                if (!alt) alt = await buscarCSVComTimeout(PROXY_RAPIDO + encodeURIComponent(urlAlt));
+                if (!alt) alt = await buscarCSVComTimeout(PROXY_BACKUP + encodeURIComponent(urlAlt));
+
+                if (alt && alt.trim() !== '') {
+                    const dataLimpa = alt.trim().split('\n')[0].replace(/^"|"$/g, '').trim();
+                    if (dataLimpa) {
+                        document.getElementById('hora-alteracao').innerText = dataLimpa;
+                        return;
+                    }
+                }
+            }
+            document.getElementById('hora-alteracao').innerText = new Date().toLocaleString('pt-BR');
         }
 
-        async function buscarCSVComTimeout(url, timeoutMs = 3000) {
+        async function buscarCSVComTimeout(url, timeoutMs = 4000) {
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
             try {
                 const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
                 clearTimeout(timeoutId);
@@ -552,31 +480,22 @@
                 const previsaoStr = getVal('Previsão de execução');
                 const programadoVivoStr = getVal('Programação') || getVal('Prioridade Vivo');
 
-                let ano = '';
-                let mes = '';
-                let dataFormatadaBr = dataCriacaoStr;
-                let dataIso = '';
-
+                let ano = '', mes = '', dataFormatadaBr = dataCriacaoStr, dataIso = '';
                 if (dataCriacaoStr) {
                     const partes = dataCriacaoStr.split('/');
                     if (partes.length === 2) {
                         const p1 = partes[0].padStart(2, '0');
                         const p2 = partes[1].padStart(2, '0');
-                        mes = p1;
-                        ano = new Date().getFullYear().toString();
+                        mes = p1; ano = new Date().getFullYear().toString();
                         dataFormatadaBr = `${p2}/${mes}/${ano}`;
                         dataIso = `${ano}-${mes}-${p2}`;
                     } else if (partes.length === 3) {
                         const p1 = partes[0].padStart(2, '0');
                         const p2 = partes[1].padStart(2, '0');
                         const p3 = partes[2].length === 2 ? '20' + partes[2] : partes[2];
-                        
-                        mes = p1;
-                        const dia = p2;
-                        ano = p3;
-                        
-                        dataFormatadaBr = `${dia}/${mes}/${ano}`;
-                        dataIso = `${ano}-${mes}-${dia}`;
+                        mes = p1; ano = p3;
+                        dataFormatadaBr = `${p2}/${mes}/${ano}`;
+                        dataIso = `${ano}-${mes}-${p2}`;
                     }
                 }
 
@@ -584,7 +503,6 @@
                 const ehPassivo = normalizarTexto(programadoVivoStr) === 'passivo';
                 const eProgramado = ehPassivo && temDataExec;
 
-                // Captura motivos de Reprogramação (Colunas AA, AB, AC, AD -> Índices 26, 27, 28, 29)
                 const motivosReprog = [];
                 [26, 27, 28, 29].forEach(idx => {
                     if (keys[idx] && item[keys[idx]]) {
@@ -607,7 +525,7 @@
                     previsaoExecucao: formatarDataBr(previsaoStr),
                     previsaoIso: converterDataParaIso(previsaoStr),
                     programadoVivo: programadoVivoStr,
-                    isProgramado: eProgramado ? 'sim' : 'nao',
+                    isProgramado: eProgramado ? 'Sim' : 'Não',
                     motivosReprogramacao: motivosReprog,
                     ano: ano,
                     mes: mes,
@@ -621,131 +539,86 @@
                 };
             }).filter(d => d.site !== '');
 
-            atualizarHorario();
-            popularFiltros(dadosGlobais);
+            renderizarFiltros(dadosGlobais);
+            aplicarFiltros();
+        }
 
-            if (primeiraCarga) {
-                definirDataAtualNosFiltros();
-                primeiraCarga = false;
-            }
+        function renderizarFiltros(dados) {
+            const container = document.getElementById('container-filtros');
+            container.innerHTML = '';
+
+            DEFINICAO_FILTROS.forEach(f => {
+                const valoresUnicos = [...new Set(dados.map(d => d[f.campo]).filter(v => v && String(v).trim() !== ''))].sort();
+                if (f.id === 'ano') valoresUnicos.reverse();
+
+                const wrap = document.createElement('div');
+                wrap.className = 'relative';
+                wrap.id = `wrap-${f.id}`;
+
+                wrap.innerHTML = `
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">${f.label}</label>
+                    <button type="button" onclick="toggleDropdown('${f.id}')" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-xl p-2.5 flex justify-between items-center focus:border-sky-500 outline-none">
+                        <span id="label-${f.id}" class="truncate">Todos</span>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-[10px]"></i>
+                    </button>
+                    <div id="dropdown-${f.id}" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 max-h-56 overflow-y-auto space-y-1">
+                        ${valoresUnicos.map(val => `
+                            <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
+                                <input type="checkbox" value="${val}" class="chk-${f.id} rounded text-sky-600" onchange="atualizarFiltro('${f.id}', '${val.replace(/'/g, "\\'")}', this.checked)">
+                                <span class="truncate">${val}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(wrap);
+            });
+        }
+
+        function toggleDropdown(id) {
+            DEFINICAO_FILTROS.forEach(f => {
+                const el = document.getElementById(`dropdown-${f.id}`);
+                if (el) {
+                    if (f.id === id) el.classList.toggle('hidden');
+                    else el.classList.add('hidden');
+                }
+            });
+        }
+
+        function atualizarFiltro(id, valor, checked) {
+            if (checked) selecoesFiltros[id].add(valor);
+            else selecoesFiltros[id].delete(valor);
+
+            const label = document.getElementById(`label-${id}`);
+            const tam = selecoesFiltros[id].size;
+            label.innerText = tam === 0 ? 'Todos' : (tam === 1 ? Array.from(selecoesFiltros[id])[0] : `${tam} selec.`);
 
             aplicarFiltros();
-            setLoadingStatus(false, "Google Sheets Live • Aba Analítico", "sky");
-        }
-
-        function definirDataAtualNosFiltros() {
-            const hoje = new Date();
-            const anoAtual = hoje.getFullYear().toString();
-            const mesAtual = (hoje.getMonth() + 1).toString().padStart(2, '0');
-
-            const selectAno = document.getElementById('filtro-ano');
-            if (selectAno && Array.from(selectAno.options).some(o => o.value === anoAtual)) {
-                selectAno.value = anoAtual;
-            }
-
-            const chkMesAtual = document.querySelector(`.chk-mes[value="${mesAtual}"]`);
-            if (chkMesAtual) {
-                chkMesAtual.checked = true;
-                atualizarSelecaoMeses();
-            }
-        }
-
-        function setLoadingStatus(isLoading, text, color = "amber") {
-            const badge = document.getElementById('badge-status');
-            if (!badge) return;
-            
-            if (isLoading) {
-                badge.className = "text-xs font-semibold text-amber-400 bg-amber-950/80 border border-amber-800/80 px-2.5 py-0.5 rounded-md";
-                badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> ${text}`;
-            } else if (color === "sky") {
-                badge.className = "text-xs font-semibold text-sky-400 bg-sky-950/80 border border-sky-800/80 px-2.5 py-0.5 rounded-md";
-                badge.innerText = text;
-            } else {
-                badge.className = "text-xs font-semibold text-rose-400 bg-rose-950/80 border border-rose-800/80 px-2.5 py-0.5 rounded-md";
-                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${text}`;
-            }
-        }
-
-        function atualizarHorario() {
-            const horaEl = document.getElementById('hora-sincronizacao');
-            if (horaEl) horaEl.innerText = new Date().toLocaleTimeString('pt-BR');
-        }
-
-        function popularFiltros(dados) {
-            const anos = [...new Set(dados.map(d => d.ano).filter(a => a !== ''))].sort().reverse();
-            const passivos = [...new Set(dados.map(d => d.programadoVivo).filter(p => p !== ''))].sort();
-            const areas = [...new Set(dados.map(d => d.area))].sort();
-            const coords = [...new Set(dados.map(d => d.coordenador))].sort();
-            const situacoes = [...new Set(dados.map(d => d.situacao))].sort();
-            const responsaveisPend = [...new Set(dados.map(d => d.resumoPendencias).filter(r => r !== ''))].sort();
-
-            preencherSelect('filtro-ano', anos);
-            preencherSelect('filtro-passivo', passivos);
-            preencherSelect('filtro-area', areas);
-            preencherSelect('filtro-coordenador', coords);
-            preencherSelect('filtro-situacao', situacoes);
-            preencherSelect('filtro-responsavel', responsaveisPend);
-        }
-
-        function preencherSelect(id, lista) {
-            const select = document.getElementById(id);
-            if (!select) return;
-            const valAtual = select.value;
-            select.innerHTML = select.options[0].outerHTML;
-            lista.forEach(item => {
-                if(item) select.innerHTML += `<option value="${item}">${item}</option>`;
-            });
-            select.value = valAtual;
         }
 
         function limparFiltros() {
-            document.getElementById('filtro-ano').value = '';
-            document.querySelectorAll('.chk-mes').forEach(c => c.checked = false);
-            document.getElementById("label-meses-sel").innerText = "Todos os Meses";
-
-            if (document.getElementById('filtro-data')) document.getElementById('filtro-data').value = '';
-            document.getElementById('filtro-passivo').value = '';
-            document.getElementById('filtro-programado').value = '';
-            document.getElementById('filtro-area').value = '';
-            document.getElementById('filtro-coordenador').value = '';
-            document.getElementById('filtro-situacao').value = '';
-            document.getElementById('filtro-responsavel').value = '';
+            DEFINICAO_FILTROS.forEach(f => {
+                selecoesFiltros[f.id].clear();
+                document.querySelectorAll(`.chk-${f.id}`).forEach(c => c.checked = false);
+                const lbl = document.getElementById(`label-${f.id}`);
+                if (lbl) lbl.innerText = 'Todos';
+            });
             document.getElementById('busca-tabela').value = '';
-
             aplicarFiltros();
         }
 
         function aplicarFiltros() {
-            const ano = document.getElementById('filtro-ano')?.value || '';
-            const chksMeses = Array.from(document.querySelectorAll('.chk-mes:checked')).map(c => c.value);
-            const dataFiltro = document.getElementById('filtro-data')?.value || ''; // yyyy-mm-dd
-
-            const passivo = document.getElementById('filtro-passivo')?.value || '';
-            const programado = document.getElementById('filtro-programado')?.value || '';
-            const area = document.getElementById('filtro-area')?.value || '';
-            const coord = document.getElementById('filtro-coordenador')?.value || '';
-            const situacao = document.getElementById('filtro-situacao')?.value || '';
-            const respPend = document.getElementById('filtro-responsavel')?.value || '';
-
-            const filtrados = dadosGlobais.filter(d => {
-                const matchAno = !ano || d.ano === ano;
-                const matchMes = chksMeses.length === 0 || chksMeses.includes(d.mes);
-                const matchData = !dataFiltro || d.dataIso === dataFiltro;
-                const matchPassivo = !passivo || d.programadoVivo === passivo;
-                const matchProgramado = !programado || d.isProgramado === programado;
-                const matchArea = !area || d.area === area;
-                const matchCoord = !coord || d.coordenador === coord;
-                const matchSituacao = !situacao || d.situacao === situacao;
-                const matchRespPend = !respPend || d.resumoPendencias === respPend;
-
-                return matchAno && matchMes && matchData && matchPassivo && matchProgramado && matchArea && matchCoord && matchSituacao && matchRespPend;
+            dadosFiltradosAtuais = dadosGlobais.filter(d => {
+                return DEFINICAO_FILTROS.every(f => {
+                    const set = selecoesFiltros[f.id];
+                    return set.size === 0 || set.has(d[f.campo]);
+                });
             });
 
-            atualizarKPIsEFinanceiro(filtrados);
-            atualizarGraficoEvolucao(filtrados);
-            atualizarGraficoMotivos(filtrados);
-            atualizarTabelaAreaEChartSituacao(filtrados);
-            atualizarTabelaDetalhes(filtrados);
+            atualizarKPIsEFinanceiro(dadosFiltradosAtuais);
+            atualizarGraficoEvolucao(dadosFiltradosAtuais);
+            atualizarGraficoMotivos(dadosFiltradosAtuais);
+            atualizarTabelaAreaEChartSituacao(dadosFiltradosAtuais);
+            atualizarTabelaDetalhes(dadosFiltradosAtuais);
         }
 
         function parseMoeda(str) {
@@ -760,193 +633,81 @@
 
         function atualizarKPIsEFinanceiro(dados) {
             const total = dados.length;
-
-            const passivosList = dados.filter(d => {
-                const progU = normalizarTexto(d.programadoVivo);
-                return progU === 'passivo';
-            });
-            const passivos = passivosList.length;
-
-            const programadosList = dados.filter(d => d.isProgramado === 'sim');
-            const programados = programadosList.length;
-
-            const executadasList = dados.filter(d => {
-                const sit = normalizarTexto(d.situacao);
-                return sit === 'executada em campo';
-            });
-            const executadas = executadasList.length;
-
-            const pendentes = total - executadas;
+            const programadosList = dados.filter(d => d.isProgramado === 'Sim');
+            const executadasList = dados.filter(d => normalizarTexto(d.situacao) === 'executada em campo');
             const pendentesList = dados.filter(d => normalizarTexto(d.situacao) !== 'executada em campo');
-
+            const telList = dados.filter(d => normalizarTexto(d.responsavel) === 'tel' && normalizarTexto(d.situacao) !== 'executada em campo');
             const vivoList = dados.filter(d => {
                 const sit = normalizarTexto(d.situacao);
                 return sit === 'pendente vivo' || sit === 'pendencia vivo';
             });
-            const vivo = vivoList.length;
 
-            const pctPass = total > 0 ? ((passivos / total) * 100).toFixed(1) : 0;
-            const pctProg = total > 0 ? ((programados / total) * 100).toFixed(1) : 0;
-            const pctExec = total > 0 ? ((executadas / total) * 100).toFixed(1) : 0;
-            const pctPend = total > 0 ? ((pendentes / total) * 100).toFixed(1) : 0;
-            const pctVivo = total > 0 ? ((vivo / total) * 100).toFixed(1) : 0;
+            const pct = (q) => total > 0 ? ((q / total) * 100).toFixed(1) : 0;
 
-            if (document.getElementById('kpi-recebidas')) document.getElementById('kpi-recebidas').innerText = total;
-            
-            if (document.getElementById('kpi-passivos')) document.getElementById('kpi-passivos').innerText = passivos;
-            if (document.getElementById('pct-passivos')) document.getElementById('pct-passivos').innerText = `${pctPass}% do total`;
+            document.getElementById('kpi-recebidas').innerText = total;
+            document.getElementById('kpi-programados').innerText = programadosList.length;
+            document.getElementById('pct-programados').innerText = `${pct(programadosList.length)}% do total`;
+            document.getElementById('kpi-executadas').innerText = executadasList.length;
+            document.getElementById('pct-executadas').innerText = `${pct(executadasList.length)}% do total`;
+            document.getElementById('kpi-pendentes').innerText = pendentesList.length;
+            document.getElementById('pct-pendentes').innerText = `${pct(pendentesList.length)}% do total`;
+            document.getElementById('kpi-tel').innerText = telList.length;
+            document.getElementById('pct-tel').innerText = `${pct(telList.length)}% do total`;
+            document.getElementById('kpi-vivo').innerText = vivoList.length;
+            document.getElementById('pct-vivo').innerText = `${pct(vivoList.length)}% do total`;
 
-            if (document.getElementById('kpi-programados')) document.getElementById('kpi-programados').innerText = programados;
-            if (document.getElementById('pct-programados')) document.getElementById('pct-programados').innerText = `${pctProg}% do total`;
-            
-            if (document.getElementById('kpi-executadas')) document.getElementById('kpi-executadas').innerText = executadas;
-            if (document.getElementById('pct-executadas')) document.getElementById('pct-executadas').innerText = `${pctExec}% do total`;
-            
-            if (document.getElementById('kpi-pendentes')) document.getElementById('kpi-pendentes').innerText = pendentes;
-            if (document.getElementById('pct-pendentes')) document.getElementById('pct-pendentes').innerText = `${pctPend}% do total`;
-            
-            if (document.getElementById('kpi-vivo')) document.getElementById('kpi-vivo').innerText = vivo;
-            if (document.getElementById('pct-vivo')) document.getElementById('pct-vivo').innerText = `${pctVivo}% do total`;
-
-            let totalPrisma = 0;
-            let passPrisma = 0;
-            let progPrisma = 0;
-            let execPrisma = 0;
-            let pendPrisma = 0;
-            let vivoPrisma = 0;
-
-            dados.forEach(d => totalPrisma += parseMoeda(d.valorPrisma));
-            passivosList.forEach(d => passPrisma += parseMoeda(d.valorPrisma));
-            programadosList.forEach(d => progPrisma += parseMoeda(d.valorPrisma));
-            executadasList.forEach(d => execPrisma += parseMoeda(d.valorPrisma));
-            pendentesList.forEach(d => pendPrisma += parseMoeda(d.valorPrisma));
-            vivoList.forEach(d => vivoPrisma += parseMoeda(d.valorPrisma));
-
-            if (document.getElementById('fin-total-prisma')) document.getElementById('fin-total-prisma').innerText = formatMoeda(totalPrisma);
-            if (document.getElementById('fin-passivos-prisma')) document.getElementById('fin-passivos-prisma').innerText = formatMoeda(passPrisma);
-            if (document.getElementById('fin-prog-prisma')) document.getElementById('fin-prog-prisma').innerText = formatMoeda(progPrisma);
-            if (document.getElementById('fin-exec-prisma')) document.getElementById('fin-exec-prisma').innerText = formatMoeda(execPrisma);
-            if (document.getElementById('fin-pend-prisma')) document.getElementById('fin-pend-prisma').innerText = formatMoeda(pendPrisma);
-            if (document.getElementById('fin-vivo-prisma')) document.getElementById('fin-vivo-prisma').innerText = formatMoeda(vivoPrisma);
+            const soma = (arr) => arr.reduce((acc, d) => acc + parseMoeda(d.valorPrisma), 0);
+            document.getElementById('fin-total-prisma').innerText = formatMoeda(soma(dados));
+            document.getElementById('fin-prog-prisma').innerText = formatMoeda(soma(programadosList));
+            document.getElementById('fin-exec-prisma').innerText = formatMoeda(soma(executadasList));
+            document.getElementById('fin-pend-prisma').innerText = formatMoeda(soma(pendentesList));
+            document.getElementById('fin-tel-prisma').innerText = formatMoeda(soma(telList));
+            document.getElementById('fin-vivo-prisma').innerText = formatMoeda(soma(vivoList));
         }
 
         function atualizarGraficoEvolucao(dados) {
             const mapaDatas = {};
-
             dados.forEach(d => {
                 if (d.dataIso) {
-                    if (!mapaDatas[d.dataIso]) {
-                        mapaDatas[d.dataIso] = { dataBr: d.dataBr, recebidas: 0, executadas: 0, programados: 0 };
-                    }
+                    if (!mapaDatas[d.dataIso]) mapaDatas[d.dataIso] = { dataBr: d.dataBr, recebidas: 0, executadas: 0, programados: 0 };
                     mapaDatas[d.dataIso].recebidas++;
-                    if (normalizarTexto(d.situacao) === 'executada em campo') {
-                        mapaDatas[d.dataIso].executadas++;
-                    }
+                    if (normalizarTexto(d.situacao) === 'executada em campo') mapaDatas[d.dataIso].executadas++;
                 }
-
                 if (d.previsaoIso) {
-                    if (!mapaDatas[d.previsaoIso]) {
-                        mapaDatas[d.previsaoIso] = { dataBr: d.previsaoExecucao, recebidas: 0, executadas: 0, programados: 0 };
-                    }
+                    if (!mapaDatas[d.previsaoIso]) mapaDatas[d.previsaoIso] = { dataBr: d.previsaoExecucao, recebidas: 0, executadas: 0, programados: 0 };
                     mapaDatas[d.previsaoIso].programados++;
                 }
             });
 
-            let chavesIso = [];
-            const chksMeses = Array.from(document.querySelectorAll('.chk-mes:checked')).map(c => c.value);
-            const anoSel = document.getElementById('filtro-ano')?.value || new Date().getFullYear().toString();
-
-            if (chksMeses.length === 1) {
-                const mes = parseInt(chksMeses[0], 10);
-                const ano = parseInt(anoSel, 10);
-                const diasNoMes = new Date(ano, mes, 0).getDate();
-                
-                for (let dia = 1; dia <= diasNoMes; dia++) {
-                    const dStr = dia.toString().padStart(2, '0');
-                    const mStr = mes.toString().padStart(2, '0');
-                    const isoKey = `${ano}-${mStr}-${dStr}`;
-                    const brKey = `${dStr}/${mStr}/${ano}`;
-                    
-                    if (!mapaDatas[isoKey]) {
-                        mapaDatas[isoKey] = { dataBr: brKey, recebidas: 0, executadas: 0, programados: 0 };
-                    }
-                    chavesIso.push(isoKey);
-                }
-                chavesIso.sort();
-            } else {
-                chavesIso = Object.keys(mapaDatas).sort();
-            }
-
+            const chavesIso = Object.keys(mapaDatas).sort();
             const labelsBr = chavesIso.map(k => mapaDatas[k].dataBr);
             const recebidas = chavesIso.map(k => mapaDatas[k].recebidas);
             const programados = chavesIso.map(k => mapaDatas[k].programados);
             const executadas = chavesIso.map(k => mapaDatas[k].executadas);
 
-            let acumuladoRecebidas = 0;
-            let acumuladoExecutadas = 0;
+            let acR = 0, acE = 0;
             const saldoAcumulado = chavesIso.map(k => {
-                acumuladoRecebidas += mapaDatas[k].recebidas;
-                acumuladoExecutadas += mapaDatas[k].executadas;
-                return acumuladoRecebidas - acumuladoExecutadas;
+                acR += mapaDatas[k].recebidas;
+                acE += mapaDatas[k].executadas;
+                return acR - acE;
             });
 
-            const canvas = document.getElementById('chartEvolucao');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
+            const ctx = document.getElementById('chartEvolucao').getContext('2d');
             if (chartEvolucaoObj) chartEvolucaoObj.destroy();
-
             chartEvolucaoObj = new Chart(ctx, {
                 data: {
                     labels: labelsBr,
                     datasets: [
-                        {
-                            type: 'bar',
-                            label: 'Demandas Recebidas',
-                            data: recebidas,
-                            backgroundColor: '#0284c7',
-                            borderRadius: 6
-                        },
-                        {
-                            type: 'bar',
-                            label: 'Programados (Prev. Execução)',
-                            data: programados,
-                            backgroundColor: 'rgba(56, 189, 248, 0.65)',
-                            borderColor: '#38bdf8',
-                            borderWidth: 1,
-                            borderRadius: 6
-                        },
-                        {
-                            type: 'bar',
-                            label: 'Executadas',
-                            data: executadas,
-                            backgroundColor: '#10b981',
-                            borderRadius: 6
-                        },
-                        {
-                            type: 'line',
-                            label: 'Saldo Acumulado',
-                            data: saldoAcumulado,
-                            borderColor: '#ef4444',
-                            backgroundColor: '#ef4444',
-                            borderWidth: 2,
-                            pointRadius: 4,
-                            pointBackgroundColor: '#ef4444',
-                            fill: false,
-                            tension: 0.2
-                        }
+                        { type: 'bar', label: 'Demandas Recebidas', data: recebidas, backgroundColor: '#0284c7', borderRadius: 6 },
+                        { type: 'bar', label: 'Programados (Prev. Execução)', data: programados, backgroundColor: 'rgba(56, 189, 248, 0.65)', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 6 },
+                        { type: 'bar', label: 'Executadas', data: executadas, backgroundColor: '#10b981', borderRadius: 6 },
+                        { type: 'line', label: 'Saldo Acumulado', data: saldoAcumulado, borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2, pointRadius: 3, fill: false, tension: 0.2 }
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { 
-                        legend: { labels: { color: '#475569' } },
-                        datalabels: { display: false }
-                    },
-                    scales: {
-                        x: { ticks: { color: '#64748b' }, grid: { display: false } },
-                        y: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } }
-                    }
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#475569' } }, datalabels: { display: false } },
+                    scales: { x: { ticks: { color: '#64748b' }, grid: { display: false } }, y: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } } }
                 }
             });
         }
@@ -960,13 +721,12 @@
                     meta.data.forEach((bar, index) => {
                         const dataObj = dataset.extraData ? dataset.extraData[index] : null;
                         if (dataObj) {
-                            const text = `${dataObj.qtd} (${dataObj.pct}%)`;
                             ctx.save();
                             ctx.fillStyle = '#475569';
                             ctx.font = 'bold 11px Inter, sans-serif';
                             ctx.textAlign = 'left';
                             ctx.textBaseline = 'middle';
-                            ctx.fillText(text, bar.x + 8, bar.y);
+                            ctx.fillText(`${dataObj.qtd} (${dataObj.pct}%)`, bar.x + 8, bar.y);
                             ctx.restore();
                         }
                     });
@@ -977,349 +737,308 @@
         function atualizarGraficoMotivos(dados) {
             const pendentes = dados.filter(d => normalizarTexto(d.situacao) !== 'executada em campo');
             const motivos = {};
-            let totalPendencias = 0;
-
             pendentes.forEach(d => {
                 const m = d.resumoPendencias || 'Sem Resumo';
                 motivos[m] = (motivos[m] || 0) + 1;
-                totalPendencias++;
             });
 
-            const ordenados = Object.keys(motivos)
-                .map(key => ({ motivo: key, qtd: motivos[key] }))
-                .sort((a, b) => b.qtd - a.qtd);
+            const ordenados = Object.keys(motivos).map(k => ({ motivo: k, qtd: motivos[k] })).sort((a, b) => b.qtd - a.qtd);
+            const total = pendentes.length;
+            const extraData = ordenados.map(o => ({ qtd: o.qtd, pct: total > 0 ? ((o.qtd / total) * 100).toFixed(1) : '0' }));
 
-            const labelsLimpos = ordenados.map(o => o.motivo);
-            const valores = ordenados.map(o => o.qtd);
-            const extraData = ordenados.map(o => ({
-                qtd: o.qtd,
-                pct: totalPendencias > 0 ? ((o.qtd / totalPendencias) * 100).toFixed(1) : '0'
-            }));
-
-            const bgColors = valores.map((v, i) => i === 0 ? '#ef4444' : '#0284c7');
-
-            const canvas = document.getElementById('chartMotivos');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
+            const ctx = document.getElementById('chartMotivos').getContext('2d');
             if (chartMotivosObj) chartMotivosObj.destroy();
-
             chartMotivosObj = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: labelsLimpos,
+                    labels: ordenados.map(o => o.motivo),
                     datasets: [{
                         label: 'Pendências',
-                        data: valores,
-                        backgroundColor: bgColors,
+                        data: ordenados.map(o => o.qtd),
+                        backgroundColor: ordenados.map((_, i) => i === 0 ? '#ef4444' : '#0284c7'),
                         borderRadius: 6,
                         extraData: extraData
                     }]
                 },
                 plugins: [pluginBarLabels],
                 options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    layout: {
-                        padding: { right: 80 }
-                    },
-                    plugins: {
-                        legend: { display: false },
-                        datalabels: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    const ex = extraData[context.dataIndex];
-                                    return `Quantidade: ${ex.qtd} (${ex.pct}%)`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } },
-                        y: { ticks: { color: '#475569', font: { size: 10, weight: 'bold' } }, grid: { display: false } }
-                    }
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { right: 80 } },
+                    plugins: { legend: { display: false }, datalabels: { display: false } },
+                    scales: { x: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } }, y: { ticks: { color: '#475569', font: { size: 10, weight: 'bold' } }, grid: { display: false } } }
                 }
             });
         }
 
-        // CONSOLIDADO POR ÁREA COM LINHA DE TOTALIZAÇÃO NO TFOOT
         function atualizarTabelaAreaEChartSituacao(dados) {
-            const porArea = {};
-            const situacaoContagem = {};
-            const reprogramacaoContagem = {};
-
-            let totRecebidas = 0;
-            let totExecutadas = 0;
-            let totPendentes = 0;
-            let totTel = 0;
-            let totVivoAgendamento = 0;
-            let totVivoRede = 0;
-            let totVivoScript = 0;
+            const porArea = {}, situacaoContagem = {}, reprogramacaoContagem = {};
+            let totR = 0, totE = 0, totTel = 0, totAg = 0, totRd = 0, totSc = 0;
 
             dados.forEach(d => {
-                if (!porArea[d.area]) {
-                    porArea[d.area] = { 
-                        recebidas: 0, 
-                        executadas: 0, 
-                        pendentes: 0, 
-                        tel: 0, 
-                        vivoAgendamento: 0, 
-                        vivoRede: 0, 
-                        vivoScript: 0 
-                    };
-                }
-                porArea[d.area].recebidas++;
-                totRecebidas++;
-
+                if (!porArea[d.area]) porArea[d.area] = { r: 0, e: 0, t: 0, ag: 0, rd: 0, sc: 0 };
+                porArea[d.area].r++; totR++;
                 const sitNome = d.situacao || 'Não Informado';
                 situacaoContagem[sitNome] = (situacaoContagem[sitNome] || 0) + 1;
 
-                const normSit = normalizarTexto(d.situacao);
-                const normResp = normalizarTexto(d.responsavel);
-
-                if (normSit === 'executada em campo') {
-                    porArea[d.area].executadas++;
-                    totExecutadas++;
-                }
-
-                if (normResp === 'tel' && normSit !== 'executada em campo') {
-                    porArea[d.area].tel++;
-                    totTel++;
-                }
-
+                const normSit = normalizarTexto(d.situacao), normResp = normalizarTexto(d.responsavel);
+                if (normSit === 'executada em campo') { porArea[d.area].e++; totE++; }
+                if (normResp === 'tel' && normSit !== 'executada em campo') { porArea[d.area].t++; totTel++; }
                 if (normSit.includes('vivo') || normResp === 'vivo') {
-                    if (d.resumoPendencias.includes('Agendamento')) {
-                        porArea[d.area].vivoAgendamento++;
-                        totVivoAgendamento++;
-                    }
-                    if (d.resumoPendencias.includes('Rede')) {
-                        porArea[d.area].vivoRede++;
-                        totVivoRede++;
-                    }
-                    if (d.resumoPendencias.includes('SCRIPT') || d.resumoPendencias.includes('Ilha')) {
-                        porArea[d.area].vivoScript++;
-                        totVivoScript++;
-                    }
+                    if ((d.resumoPendencias || '').includes('Agendamento')) { porArea[d.area].ag++; totAg++; }
+                    if ((d.resumoPendencias || '').includes('Rede')) { porArea[d.area].rd++; totRd++; }
+                    if ((d.resumoPendencias || '').includes('SCRIPT') || (d.resumoPendencias || '').includes('Ilha')) { porArea[d.area].sc++; totSc++; }
                 }
+                (d.motivosReprogramacao || []).forEach(m => reprogramacaoContagem[m] = (reprogramacaoContagem[m] || 0) + 1);
+            });
 
-                if (d.motivosReprogramacao && d.motivosReprogramacao.length > 0) {
-                    d.motivosReprogramacao.forEach(motivo => {
-                        reprogramacaoContagem[motivo] = (reprogramacaoContagem[motivo] || 0) + 1;
-                    });
+            document.getElementById('tbody-area').innerHTML = Object.keys(porArea).map(a => {
+                const i = porArea[a];
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="p-2.5 font-bold text-slate-800">${a}</td>
+                    <td class="p-2.5 font-semibold text-center">${i.r}</td>
+                    <td class="p-2.5 text-emerald-600 font-bold text-center">${i.e}</td>
+                    <td class="p-2.5 text-amber-600 font-bold text-center">${i.r - i.e}</td>
+                    <td class="p-2.5 text-sky-600 font-bold text-center bg-sky-50/70">${i.t}</td>
+                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.ag}</td>
+                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.rd}</td>
+                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.sc}</td>
+                </tr>`;
+            }).join('');
+
+            document.getElementById('tfoot-area').innerHTML = `<tr>
+                <td class="p-2.5 font-black">TOTAL</td>
+                <td class="p-2.5 text-center font-black">${totR}</td>
+                <td class="p-2.5 text-center text-emerald-700 font-black">${totE}</td>
+                <td class="p-2.5 text-center text-amber-700 font-black">${totR - totE}</td>
+                <td class="p-2.5 text-center text-sky-700 font-black bg-sky-100/70">${totTel}</td>
+                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totAg}</td>
+                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totRd}</td>
+                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totSc}</td>
+            </tr>`;
+
+            // Pizza Reprogramação
+            const ctxR = document.getElementById('chartReprogramacao').getContext('2d');
+            if (chartReprogramacaoObj) chartReprogramacaoObj.destroy();
+            const rLab = Object.keys(reprogramacaoContagem), rVal = Object.values(reprogramacaoContagem);
+            const rTot = rVal.reduce((a, b) => a + b, 0);
+            chartReprogramacaoObj = new Chart(ctxR, {
+                type: 'pie',
+                data: {
+                    labels: rLab.length ? rLab : ['Sem Reprogramação'],
+                    datasets: [{ data: rVal.length ? rVal : [1], backgroundColor: rVal.length ? ['#0284c7','#38bdf8','#818cf8','#a855f7','#f59e0b','#10b981','#f43f5e','#64748b'] : ['#e2e8f0'], borderWidth: 2, borderColor: '#fff' }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, layout: { padding: 18 },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: { display: rTot > 0, color: '#334155', font: { size: 9, weight: 'bold' }, anchor: 'end', align: 'end', offset: 2, formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${((v/rTot)*100).toFixed(1)}%)` }
+                    }
                 }
             });
 
-            totPendentes = totRecebidas - totExecutadas;
-
-            // 1. Tabela Consolidada (Linhas e Totalizador)
-            const tbody = document.getElementById('tbody-area');
-            const tfoot = document.getElementById('tfoot-area');
-
-            if (tbody) {
-                tbody.innerHTML = '';
-                Object.keys(porArea).forEach(area => {
-                    const item = porArea[area];
-                    const pendenteCalculado = item.recebidas - item.executadas;
-
-                    tbody.innerHTML += `
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="p-2.5 font-bold text-slate-800 text-left">${area}</td>
-                            <td class="p-2.5 font-semibold text-slate-700 text-center">${item.recebidas}</td>
-                            <td class="p-2.5 text-emerald-600 font-bold text-center">${item.executadas}</td>
-                            <td class="p-2.5 text-amber-600 font-bold text-center">${pendenteCalculado}</td>
-                            <td class="p-2.5 text-sky-600 font-bold text-center bg-sky-50/70">${item.tel}</td>
-                            <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${item.vivoAgendamento}</td>
-                            <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${item.vivoRede}</td>
-                            <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${item.vivoScript}</td>
-                        </tr>
-                    `;
-                });
-            }
-
-            if (tfoot) {
-                tfoot.innerHTML = `
-                    <tr>
-                        <td class="p-2.5 text-slate-900 text-left font-black tracking-wide">TOTAL</td>
-                        <td class="p-2.5 text-center text-slate-900 font-black">${totRecebidas}</td>
-                        <td class="p-2.5 text-center text-emerald-700 font-black">${totExecutadas}</td>
-                        <td class="p-2.5 text-center text-amber-700 font-black">${totPendentes}</td>
-                        <td class="p-2.5 text-center text-sky-700 font-black bg-sky-100/70">${totTel}</td>
-                        <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totVivoAgendamento}</td>
-                        <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totVivoRede}</td>
-                        <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totVivoScript}</td>
-                    </tr>
-                `;
-            }
-
-            // 2. Gráfico Pizza: Motivos de Reprogramação
-            const canvasReprog = document.getElementById('chartReprogramacao');
-            if (canvasReprog) {
-                const ctxReprog = canvasReprog.getContext('2d');
-                if (chartReprogramacaoObj) chartReprogramacaoObj.destroy();
-
-                const reprogLabels = Object.keys(reprogramacaoContagem);
-                const reprogValues = Object.values(reprogramacaoContagem);
-                const totalReprog = reprogValues.reduce((acc, curr) => acc + curr, 0);
-
-                const paletaCores = [
-                    '#0284c7', '#38bdf8', '#818cf8', '#a855f7', 
-                    '#f59e0b', '#10b981', '#f43f5e', '#64748b'
-                ];
-
-                chartReprogramacaoObj = new Chart(ctxReprog, {
-                    type: 'pie',
-                    data: {
-                        labels: reprogLabels.length > 0 ? reprogLabels : ['Sem Reprogramação'],
-                        datasets: [{
-                            data: reprogValues.length > 0 ? reprogValues : [1],
-                            backgroundColor: reprogValues.length > 0 ? paletaCores.slice(0, reprogLabels.length) : ['#e2e8f0'],
-                            borderWidth: 2,
-                            borderColor: '#ffffff'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        layout: { padding: 18 },
-                        plugins: {
-                            legend: { display: false },
-                            datalabels: {
-                                display: totalReprog > 0,
-                                color: '#334155',
-                                font: { size: 9, weight: 'bold', family: 'Inter, sans-serif' },
-                                textAlign: 'center',
-                                anchor: 'end',
-                                align: 'end',
-                                offset: 2,
-                                formatter: function(value, context) {
-                                    if (!totalReprog) return '';
-                                    const label = context.chart.data.labels[context.dataIndex];
-                                    const pct = ((value / totalReprog) * 100).toFixed(1);
-                                    return `${label}\n(${value} - ${pct}%)`;
-                                }
-                            },
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        if (!totalReprog) return 'Sem registros';
-                                        const val = context.parsed;
-                                        const pct = ((val / totalReprog) * 100).toFixed(1);
-                                        return ` ${context.label}: ${val} (${pct}%)`;
-                                    }
-                                }
-                            }
-                        }
+            // Rosca Situação
+            const ctxS = document.getElementById('chartSituacao').getContext('2d');
+            if (chartSituacaoObj) chartSituacaoObj.destroy();
+            const sLab = Object.keys(situacaoContagem), sVal = Object.values(situacaoContagem);
+            const cmap = { 'Pendente Execução': '#10b981', 'Executada em Campo': '#f59e0b', 'Pendencia Vivo': '#8b5cf6' };
+            chartSituacaoObj = new Chart(ctxS, {
+                type: 'doughnut',
+                data: {
+                    labels: sLab,
+                    datasets: [{ data: sVal, backgroundColor: sLab.map(l => cmap[l] || '#0284c7'), borderWidth: 2, borderColor: '#fff' }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, layout: { padding: 18 },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: { color: '#475569', font: { size: 9, weight: 'bold' }, anchor: 'end', align: 'end', offset: 2, formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${dados.length ? ((v/dados.length)*100).toFixed(1) : 0}%)` }
                     }
-                });
-            }
-
-            // 3. Gráfico de Rosca: Situação da Atividade
-            const canvasSituacao = document.getElementById('chartSituacao');
-            if (canvasSituacao) {
-                const ctx = canvasSituacao.getContext('2d');
-                if (chartSituacaoObj) chartSituacaoObj.destroy();
-
-                const totalGeral = dados.length;
-                const colorMap = {
-                    'Pendente Execução': '#10b981',  
-                    'Executada em Campo': '#f59e0b', 
-                    'Pendencia Vivo': '#8b5cf6'      
-                };
-
-                const labels = Object.keys(situacaoContagem);
-                const dataValues = Object.values(situacaoContagem);
-                const bgColors = labels.map(l => colorMap[l] || '#0284c7');
-
-                chartSituacaoObj = new Chart(ctx, {
-                    type: 'doughnut',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            data: dataValues,
-                            backgroundColor: bgColors,
-                            borderWidth: 2,
-                            borderColor: '#ffffff'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        layout: { padding: 18 },
-                        plugins: {
-                            legend: { display: false },
-                            datalabels: {
-                                color: '#475569',
-                                font: { size: 9, weight: 'bold', family: 'Inter, sans-serif' },
-                                textAlign: 'center',
-                                anchor: 'end',
-                                align: 'end',
-                                offset: 2,
-                                formatter: function(value, context) {
-                                    const label = context.chart.data.labels[context.dataIndex];
-                                    const pct = totalGeral > 0 ? ((value / totalGeral) * 100).toFixed(1) : '0';
-                                    return `${label}\n(${value} - ${pct}%)`;
-                                }
-                            }
-                        }
-                    }
-                });
-            }
+                }
+            });
         }
 
         function atualizarTabelaDetalhes(dados) {
             const tbody = document.getElementById('tbody-detalhes');
-            if (!tbody) return;
-            tbody.innerHTML = '';
-            dados.forEach(d => {
-                const badgeClass = normalizarTexto(d.situacao) === 'executada em campo' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200';
-                const obsTexto = (d.detalhes || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-
-                tbody.innerHTML += `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="py-2.5 px-4 font-bold text-sky-600 whitespace-nowrap">${d.site}</td>
-                        <td class="py-2.5 px-4 text-slate-700 font-medium whitespace-nowrap">${d.os}</td>
-                        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.cidade}</td>
-                        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.area}</td>
-                        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.coordenador}</td>
-                        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.dataBr || d.dataCriacao}</td>
-                        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap font-semibold">${d.previsaoExecucao || '-'}</td>
-                        <td class="py-2.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 text-[10px] rounded-md font-bold ${badgeClass}">${d.situacao}</span></td>
-                        <td class="py-2.5 px-4 text-slate-700 whitespace-nowrap font-medium">${d.programadoVivo || '-'}</td>
-                        <td class="py-2.5 px-4 text-center whitespace-nowrap font-semibold text-slate-700">${d.reprogramacao || '0'}</td>
-                        <td class="py-2.5 px-4 text-center whitespace-nowrap">
-                            <button onclick="abrirModalObs('${d.site}', '${obsTexto}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] font-bold px-2.5 py-1 rounded-lg transition flex items-center justify-center space-x-1 mx-auto">
-                                <i class="fa-regular fa-eye"></i>
-                                <span>Ver Obs</span>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            });
+            tbody.innerHTML = dados.map(d => {
+                const badge = normalizarTexto(d.situacao) === 'executada em campo'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200';
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="py-2.5 px-4 font-bold text-sky-600 whitespace-nowrap">${d.site}</td>
+                    <td class="py-2.5 px-4 text-slate-700 font-medium whitespace-nowrap">${d.os}</td>
+                    <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.cidade}</td>
+                    <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.area}</td>
+                    <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.coordenador}</td>
+                    <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${d.dataBr || d.dataCriacao}</td>
+                    <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap font-semibold">${d.previsaoExecucao || '-'}</td>
+                    <td class="py-2.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 text-[10px] rounded-md font-bold ${badge}">${d.situacao}</span></td>
+                    <td class="py-2.5 px-4 text-center whitespace-nowrap font-semibold text-slate-700">${d.reprogramacao || '0'}</td>
+                    <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                        <button onclick="abrirModalAcao('${d.site}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[10px] font-bold px-3 py-1 rounded-lg transition flex items-center justify-center space-x-1 mx-auto">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>Ação</span>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
         }
 
         function filtrarTabela() {
             const termo = document.getElementById('busca-tabela').value.toLowerCase();
-            const linhas = document.querySelectorAll('#tbody-detalhes tr');
-            linhas.forEach(linha => {
-                linha.style.display = linha.innerText.toLowerCase().includes(termo) ? '' : 'none';
+            document.querySelectorAll('#tbody-detalhes tr').forEach(l => {
+                l.style.display = l.innerText.toLowerCase().includes(termo) ? '' : 'none';
             });
         }
 
-        function exportarCSV() {
-            let csv = '\uFEFF';
-            csv += 'Site,OS PRISMA,Cidade,Área,Coordenador TEL,Data Criação,Previsão Execução,Situação,Programação (Vivo),Reprogramação,Responsabilidade,Detalhes\n';
-            
-            dadosGlobais.forEach(d => {
-                const tratar = (txt) => `"${String(txt || '').replace(/"/g, '""')}"`;
-                csv += `${tratar(d.site)},${tratar(d.os)},${tratar(d.cidade)},${tratar(d.area)},${tratar(d.coordenador)},${tratar(d.dataBr || d.dataCriacao)},${tratar(d.previsaoExecucao)},${tratar(d.situacao)},${tratar(d.programadoVivo)},${tratar(d.reprogramacao)},${tratar(d.responsavel)},${tratar(d.detalhes)}\n`;
-            });
+        function abrirModalAcao(site) {
+            siteEmEdicao = site;
+            const d = dadosGlobais.find(item => item.site === site);
+            if (!d) return;
+            document.getElementById('modal-site').innerText = site;
+            document.getElementById('edit-situacao').value = d.situacao || 'Pendente Execução';
+            document.getElementById('edit-previsao').value = d.previsaoExecucao || '';
+            document.getElementById('edit-pendencias').value = d.resumoPendencias || '';
+            document.getElementById('edit-motivo-reprog').value = (d.motivosReprogramacao || []).join('; ');
+            document.getElementById('edit-obs').value = d.detalhes || '';
+            document.getElementById('modal-acao').classList.remove('hidden');
+        }
 
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = 'Controle_HL5_Export.csv';
-            link.click();
+        function fecharModal() {
+            document.getElementById('modal-acao').classList.add('hidden');
+            siteEmEdicao = null;
+        }
+
+        async function salvarAlteracaoModal() {
+            if (!siteEmEdicao) return;
+            const d = dadosGlobais.find(item => item.site === siteEmEdicao);
+            if (d) {
+                d.situacao = document.getElementById('edit-situacao').value;
+                d.previsaoExecucao = document.getElementById('edit-previsao').value;
+                d.resumoPendencias = document.getElementById('edit-pendencias').value;
+                const motivoTxt = document.getElementById('edit-motivo-reprog').value.trim();
+                d.motivosReprogramacao = motivoTxt ? motivoTxt.split(';').map(s => s.trim()).filter(Boolean) : [];
+                d.detalhes = document.getElementById('edit-obs').value;
+
+                if (WEB_APP_URL) {
+                    try {
+                        await fetch(WEB_APP_URL, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            body: JSON.stringify({
+                                site: d.site,
+                                situacao: d.situacao,
+                                previsao: d.previsaoExecucao,
+                                pendencias: d.resumoPendencias,
+                                motivoReprogramacao: motivoTxt,
+                                observacoes: d.detalhes
+                            })
+                        });
+                    } catch (e) { console.error(e); }
+                }
+
+                aplicarFiltros();
+            }
+            fecharModal();
+        }
+
+        async function exportarExcelGerencial() {
+            const btn = document.getElementById('btn-exportar');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Gerando...</span>';
+            btn.disabled = true;
+
+            try {
+                const wb = new ExcelJS.Workbook();
+                wb.creator = 'Portal HL5 - PLIN SPI';
+                wb.created = new Date();
+
+                // ABA 1: DASHBOARD (Com KPIs e Imagens dos Gráficos)
+                const wsDash = wb.addWorksheet('Dashboard', { views: [{ showGridLines: false }] });
+                wsDash.mergeCells('B2:N2');
+                const title = wsDash.getCell('B2');
+                title.value = 'CONTROLE DE DEMANDA HL5 (5G) • GESTÃO & EXECUÇÃO — PLIN SPI';
+                title.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1329' } };
+                title.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 14, name: 'Calibri' };
+                title.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                wsDash.getRow(2).height = 30;
+
+                wsDash.mergeCells('B3:N3');
+                const sub = wsDash.getCell('B3');
+                sub.value = `Emissão: ${new Date().toLocaleString('pt-BR')}  |  Última Alteração Planilha: ${document.getElementById('hora-alteracao').innerText}  |  Total filtrado: ${dadosFiltradosAtuais.length}`;
+                sub.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1329' } };
+                sub.font = { color: { argb: 'FFCBD5E1' }, italic: true, size: 9 };
+                sub.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+                const kpis = [
+                    { col: 'B', title: 'TOTAL DEMANDAS', val: document.getElementById('kpi-recebidas').innerText, bg: 'FFF8FAFC', fc: 'FF1E293B' },
+                    { col: 'D', title: 'PROGRAMADOS', val: document.getElementById('kpi-programados').innerText, bg: 'FFEEF2FF', fc: 'FF4338CA' },
+                    { col: 'F', title: 'EXECUTADAS', val: document.getElementById('kpi-executadas').innerText, bg: 'FFECFDF5', fc: 'FF047857' },
+                    { col: 'H', title: 'PENDENTES', val: document.getElementById('kpi-pendentes').innerText, bg: 'FFFFFBEB', fc: 'FFB45309' },
+                    { col: 'J', title: 'IMPED. TEL', val: document.getElementById('kpi-tel').innerText, bg: 'FFF0F9FF', fc: 'FF0369A1' },
+                    { col: 'L', title: 'IMPED. VIVO', val: document.getElementById('kpi-vivo').innerText, bg: 'FFFAF5FF', fc: 'FF7E22CE' }
+                ];
+                kpis.forEach(k => {
+                    const nextCol = String.fromCharCode(k.col.charCodeAt(0) + 1);
+                    wsDash.mergeCells(`${k.col}5:${nextCol}5`);
+                    wsDash.mergeCells(`${k.col}6:${nextCol}6`);
+                    const c1 = wsDash.getCell(`${k.col}5`), c2 = wsDash.getCell(`${k.col}6`);
+                    c1.value = k.title; c2.value = Number(k.val) || k.val;
+                    [c1, c2].forEach(c => {
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: k.bg } };
+                        c.alignment = { horizontal: 'center', vertical: 'middle' };
+                    });
+                    c1.font = { size: 8, bold: true, color: { argb: 'FF475569' } };
+                    c2.font = { size: 16, bold: true, color: { argb: k.fc } };
+                });
+
+                const addCanvasImg = (canvasId, tl, ext) => {
+                    const canvas = document.getElementById(canvasId);
+                    if (!canvas) return;
+                    const base64 = canvas.toDataURL('image/png');
+                    const imgId = wb.addImage({ base64, extension: 'png' });
+                    wsDash.addImage(imgId, { tl, ext });
+                };
+
+                addCanvasImg('chartEvolucao', { col: 1, row: 8 }, { width: 720, height: 280 });
+                addCanvasImg('chartMotivos', { col: 1, row: 24 }, { width: 350, height: 240 });
+                addCanvasImg('chartSituacao', { col: 6, row: 24 }, { width: 220, height: 220 });
+                addCanvasImg('chartReprogramacao', { col: 10, row: 24 }, { width: 220, height: 220 });
+
+                // ABA 2: BASE ANALÍTICA (Colunas separadas corretamente)
+                const wsBase = wb.addWorksheet('Base Analitica');
+                const headers = ['Site', 'OS PRISMA', 'Cidade', 'Área', 'Coordenador TEL', 'Data Criação', 'Previsão Execução', 'Situação', 'Reprogramações', 'Responsabilidade', 'Resumo Pendências', 'Motivos Reprogramação', 'Observações', 'Valor Prisma'];
+                const headerRow = wsBase.addRow(headers);
+                headerRow.eachCell(cell => {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1329' } };
+                    cell.font = { color: { argb: 'FFFFFFFF' }, bold: true, size: 10 };
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                });
+
+                dadosFiltradosAtuais.forEach(d => {
+                    wsBase.addRow([
+                        d.site, d.os, d.cidade, d.area, d.coordenador,
+                        d.dataBr || d.dataCriacao, d.previsaoExecucao || '-',
+                        d.situacao, d.reprogramacao || '0', d.responsavel,
+                        d.resumoPendencias, (d.motivosReprogramacao || []).join('; '),
+                        d.detalhes, parseMoeda(d.valorPrisma)
+                    ]);
+                });
+
+                wsBase.autoFilter = 'A1:N1';
+                wsBase.columns.forEach(col => { col.width = 18; });
+
+                const buffer = await wb.xlsx.writeBuffer();
+                const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = `Controle_HL5_${new Date().toISOString().slice(0,10)}.xlsx`;
+                link.click();
+            } catch (err) {
+                alert('Erro ao exportar Excel: ' + err.message);
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
         }
     </script>
 </body>
