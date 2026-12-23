@@ -61,7 +61,7 @@
         </div>
     </header>
 
-    <!-- CARDS DE KPIS COMPACTOS (6 COLUNAS - PADRÃO PROJETOS ESPECIAIS) -->
+    <!-- CARDS DE KPIS COMPACTOS (6 COLUNAS) -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
         
         <!-- 1. Total Demandas -->
@@ -112,7 +112,7 @@
             </div>
         </div>
 
-        <!-- 4. Programados (ENTRE PENDENTES E IMPED. TEL | % SOBRE PENDENTES) -->
+        <!-- 4. Programados (entre Pendentes e IMPED. TEL | % sobre Pendentes) -->
         <div class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between h-[92px] border-l-4 border-l-indigo-500">
             <div class="flex justify-between items-center">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Programados</span>
@@ -162,26 +162,23 @@
 
     </section>
 
-    <!-- PAINEL DE FILTROS MÚLTIPLA ESCOLHA COMPACTO + CHECKBOX DISCRETO VISUALIZAR VALORES -->
-    <section class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm space-y-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
-            <span class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                <i class="fa-solid fa-filter text-sky-500 mr-1.5"></i>Filtros de Pesquisa (Múltipla Escolha)
-            </span>
-            <div class="flex items-center space-x-3">
-                <label class="flex items-center space-x-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer select-none hover:text-slate-900">
+    <!-- PAINEL DE FILTROS COMPACTO EM LINHA ÚNICA (SEM TÍTULO) -->
+    <section class="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap lg:flex-nowrap items-end gap-2">
+            <div id="container-filtros" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 flex-1 w-full">
+                <!-- Gerado dinamicamente via JS -->
+            </div>
+
+            <div class="flex flex-col justify-end gap-1 shrink-0 min-w-[115px]">
+                <label class="flex items-center space-x-1.5 text-[10px] font-bold text-slate-600 cursor-pointer select-none hover:text-slate-900 leading-none">
                     <input type="checkbox" id="chk-visualizar-valores" onchange="toggleValores(this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
                     <span>Visualizar Valores</span>
                 </label>
-                <button onclick="limparFiltros()" class="flex items-center space-x-1 text-[11px] text-slate-500 hover:text-rose-600 font-semibold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition border border-slate-200">
-                    <i class="fa-solid fa-filter-circle-xmark"></i>
+                <button onclick="limparFiltros()" class="w-full flex items-center justify-center space-x-1 text-[11px] text-slate-600 hover:text-rose-600 font-semibold px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-rose-50 transition border border-slate-200">
+                    <i class="fa-solid fa-filter-circle-xmark text-[10px]"></i>
                     <span>Limpar</span>
                 </button>
             </div>
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2" id="container-filtros">
-            <!-- Gerado dinamicamente via JS -->
         </div>
     </section>
 
@@ -229,21 +226,21 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 items-stretch">
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col">
             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">DISTRIBUIÇÃO DAS PENDÊNCIAS</h3>
-            <div class="h-60 flex-1">
+            <div class="h-72 flex-1">
                 <canvas id="chartMotivos"></canvas>
             </div>
         </div>
 
         <section class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col">
             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">MOTIVOS DE REPROGRAMAÇÃO</h3>
-            <div class="h-60 flex items-center justify-center relative flex-1">
+            <div class="h-72 flex items-center justify-center relative flex-1">
                 <canvas id="chartReprogramacao"></canvas>
             </div>
         </section>
 
         <section class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col">
             <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">SITUAÇÃO DA ATIVIDADE</h3>
-            <div class="h-60 flex items-center justify-center relative flex-1">
+            <div class="h-72 flex items-center justify-center relative flex-1">
                 <canvas id="chartSituacao"></canvas>
             </div>
         </section>
@@ -355,10 +352,10 @@
             { id: 'mes', label: 'Mês', campo: 'mes' },
             { id: 'passivo', label: 'Passivo', campo: 'programadoVivo' },
             { id: 'programado', label: 'Programado', campo: 'isProgramado' },
-            { id: 'area', label: 'Área Operacional', campo: 'area' },
-            { id: 'coordenador', label: 'Coordenador TEL', campo: 'coordenador' },
-            { id: 'situacao', label: 'Situação Atividade', campo: 'situacao' },
-            { id: 'responsavel', label: 'Resp. Pendência', campo: 'resumoPendencias' }
+            { id: 'area', label: 'Área', campo: 'area' },
+            { id: 'coordenador', label: 'Coordenador', campo: 'coordenador' },
+            { id: 'situacao', label: 'Situação', campo: 'situacao' },
+            { id: 'responsavel', label: 'Resp. Pend.', campo: 'resumoPendencias' }
         ];
         const selecoesFiltros = {};
         DEFINICAO_FILTROS.forEach(f => selecoesFiltros[f.id] = new Set());
@@ -539,12 +536,16 @@
                 wrap.id = `wrap-${f.id}`;
 
                 wrap.innerHTML = `
-                    <label class="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">${f.label}</label>
+                    <label class="block text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-0.5 truncate">${f.label}</label>
                     <button type="button" onclick="toggleDropdown('${f.id}')" class="w-full text-xs bg-slate-50 text-slate-700 border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between items-center focus:border-sky-500 outline-none">
                         <span id="label-${f.id}" class="truncate">Todos</span>
                         <i class="fa-solid fa-chevron-down text-slate-400 text-[9px]"></i>
                     </button>
-                    <div id="dropdown-${f.id}" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 max-h-56 overflow-y-auto space-y-1">
+                    <div id="dropdown-${f.id}" class="hidden absolute left-0 min-w-[180px] right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-30 p-2 max-h-60 overflow-y-auto space-y-1">
+                        <div class="flex items-center justify-between gap-1 pb-1.5 mb-1 border-b border-slate-100">
+                            <button type="button" onclick="selecionarTodosFiltro('${f.id}')" class="flex-1 text-[10px] font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 px-2 py-1 rounded transition">Todos</button>
+                            <button type="button" onclick="limparFiltroIndividual('${f.id}')" class="flex-1 text-[10px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded transition">Limpar</button>
+                        </div>
                         ${valoresUnicos.map(val => `
                             <label class="flex items-center space-x-2 text-xs text-slate-700 p-1.5 hover:bg-slate-50 rounded cursor-pointer">
                                 <input type="checkbox" value="${val}" class="chk-${f.id} rounded text-sky-600" onchange="atualizarFiltro('${f.id}', '${val.replace(/'/g, "\\'")}', this.checked)">
@@ -555,6 +556,31 @@
                 `;
                 container.appendChild(wrap);
             });
+        }
+
+        function selecionarTodosFiltro(id) {
+            const checkboxes = document.querySelectorAll(`.chk-${id}`);
+            selecoesFiltros[id].clear();
+            checkboxes.forEach(c => {
+                c.checked = true;
+                selecoesFiltros[id].add(c.value);
+            });
+            atualizarLabelFiltro(id);
+            aplicarFiltros();
+        }
+
+        function limparFiltroIndividual(id) {
+            selecoesFiltros[id].clear();
+            document.querySelectorAll(`.chk-${id}`).forEach(c => c.checked = false);
+            atualizarLabelFiltro(id);
+            aplicarFiltros();
+        }
+
+        function atualizarLabelFiltro(id) {
+            const label = document.getElementById(`label-${id}`);
+            if (!label) return;
+            const tam = selecoesFiltros[id].size;
+            label.innerText = tam === 0 ? 'Todos' : (tam === 1 ? Array.from(selecoesFiltros[id])[0] : `${tam} selec.`);
         }
 
         function toggleDropdown(id) {
@@ -570,11 +596,7 @@
         function atualizarFiltro(id, valor, checked) {
             if (checked) selecoesFiltros[id].add(valor);
             else selecoesFiltros[id].delete(valor);
-
-            const label = document.getElementById(`label-${id}`);
-            const tam = selecoesFiltros[id].size;
-            label.innerText = tam === 0 ? 'Todos' : (tam === 1 ? Array.from(selecoesFiltros[id])[0] : `${tam} selec.`);
-
+            atualizarLabelFiltro(id);
             aplicarFiltros();
         }
 
@@ -582,8 +604,7 @@
             DEFINICAO_FILTROS.forEach(f => {
                 selecoesFiltros[f.id].clear();
                 document.querySelectorAll(`.chk-${f.id}`).forEach(c => c.checked = false);
-                const lbl = document.getElementById(`label-${f.id}`);
-                if (lbl) lbl.innerText = 'Todos';
+                atualizarLabelFiltro(f.id);
             });
             document.getElementById('busca-tabela').value = '';
             aplicarFiltros();
@@ -633,11 +654,8 @@
             document.getElementById('pct-executadas').innerText = `${pctTotal(executadasList.length)}%`;
             document.getElementById('kpi-pendentes').innerText = pendentesList.length;
             document.getElementById('pct-pendentes').innerText = `${pctTotal(pendentesList.length)}%`;
-
-            // % de Programados calculada em cima do TOTAL DE PENDENTES
             document.getElementById('kpi-programados').innerText = programadosList.length;
             document.getElementById('pct-programados').innerText = `${pctPend(programadosList.length)}% dos pend.`;
-
             document.getElementById('kpi-tel').innerText = telList.length;
             document.getElementById('pct-tel').innerText = `${pctTotal(telList.length)}%`;
             document.getElementById('kpi-vivo').innerText = vivoList.length;
@@ -686,60 +704,29 @@
                     labels: labelsBr,
                     datasets: [
                         {
-                            type: 'bar',
-                            label: 'Demandas Recebidas',
-                            data: recebidas,
-                            backgroundColor: '#0284c7',
-                            borderRadius: 6,
-                            datalabels: {
-                                display: (c) => c.dataset.data[c.dataIndex] > 0,
-                                anchor: 'end', align: 'top', color: '#0369a1', font: { size: 9, weight: 'bold' }
-                            }
+                            type: 'bar', label: 'Demandas Recebidas', data: recebidas,
+                            backgroundColor: '#0284c7', borderRadius: 6,
+                            datalabels: { display: (c) => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'top', color: '#0369a1', font: { size: 9, weight: 'bold' } }
                         },
                         {
-                            type: 'bar',
-                            label: 'Programados (Prev. Execução)',
-                            data: programados,
-                            backgroundColor: 'rgba(56, 189, 248, 0.75)',
-                            borderColor: '#38bdf8',
-                            borderWidth: 1,
-                            borderRadius: 6,
-                            datalabels: {
-                                display: (c) => c.dataset.data[c.dataIndex] > 0,
-                                anchor: 'end', align: 'top', color: '#0284c7', font: { size: 9, weight: 'bold' }
-                            }
+                            type: 'bar', label: 'Programados (Prev. Execução)', data: programados,
+                            backgroundColor: 'rgba(56, 189, 248, 0.75)', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 6,
+                            datalabels: { display: (c) => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'top', color: '#0284c7', font: { size: 9, weight: 'bold' } }
                         },
                         {
-                            type: 'bar',
-                            label: 'Executadas',
-                            data: executadas,
-                            backgroundColor: '#10b981',
-                            borderRadius: 6,
-                            datalabels: {
-                                display: (c) => c.dataset.data[c.dataIndex] > 0,
-                                anchor: 'end', align: 'top', color: '#047857', font: { size: 9, weight: 'bold' }
-                            }
+                            type: 'bar', label: 'Executadas', data: executadas,
+                            backgroundColor: '#10b981', borderRadius: 6,
+                            datalabels: { display: (c) => c.dataset.data[c.dataIndex] > 0, anchor: 'end', align: 'top', color: '#047857', font: { size: 9, weight: 'bold' } }
                         },
                         {
-                            type: 'line',
-                            label: 'Saldo Acumulado',
-                            data: saldoAcumulado,
-                            borderColor: '#ef4444',
-                            backgroundColor: '#ef4444',
-                            borderWidth: 2,
-                            pointRadius: 2.5,
-                            fill: false,
-                            tension: 0.2,
-                            datalabels: {
-                                display: true,
-                                anchor: 'end', align: 'top', offset: 3, color: '#b91c1c', font: { size: 9, weight: 'bold' }
-                            }
+                            type: 'line', label: 'Saldo Acumulado', data: saldoAcumulado,
+                            borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2, pointRadius: 2.5, fill: false, tension: 0.2,
+                            datalabels: { display: true, anchor: 'end', align: 'top', offset: 3, color: '#b91c1c', font: { size: 9, weight: 'bold' } }
                         }
                     ]
                 },
                 options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
+                    responsive: true, maintainAspectRatio: false,
                     layout: { padding: { top: 18 } },
                     plugins: { legend: { labels: { color: '#475569', boxWidth: 12, font: { size: 11 } } } },
                     scales: {
@@ -854,6 +841,7 @@
                 <td class="p-2 text-center text-purple-800 font-black bg-purple-100/60">${totSc}</td>
             </tr>`;
 
+            // Pizza: Motivos de Reprogramação (padding amplo e rótulos maiores sem cortes)
             const ctxR = document.getElementById('chartReprogramacao').getContext('2d');
             if (chartReprogramacaoObj) chartReprogramacaoObj.destroy();
             const rLab = Object.keys(reprogramacaoContagem), rVal = Object.values(reprogramacaoContagem);
@@ -865,29 +853,57 @@
                     datasets: [{ data: rVal.length ? rVal : [1], backgroundColor: rVal.length ? ['#0284c7','#38bdf8','#818cf8','#a855f7','#f59e0b','#10b981','#f43f5e','#64748b'] : ['#e2e8f0'], borderWidth: 2, borderColor: '#fff' }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, layout: { padding: 18 },
+                    responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 44, bottom: 44, left: 48, right: 48 } },
                     plugins: {
                         legend: { display: false },
-                        datalabels: { display: rTot > 0, color: '#334155', font: { size: 9, weight: 'bold' }, anchor: 'end', align: 'end', offset: 2, formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${((v/rTot)*100).toFixed(1)}%)` }
+                        datalabels: {
+                            display: rTot > 0,
+                            clip: false,
+                            color: '#1e293b',
+                            font: { size: 11, weight: 'bold', family: 'Inter, sans-serif' },
+                            textAlign: 'center',
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 6,
+                            formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${((v/rTot)*100).toFixed(1)}%)`
+                        }
                     }
                 }
             });
 
+            // Rosca: Situação da Atividade (Verde = Executada em Campo | Laranja = Pendente Execução)
             const ctxS = document.getElementById('chartSituacao').getContext('2d');
             if (chartSituacaoObj) chartSituacaoObj.destroy();
             const sLab = Object.keys(situacaoContagem), sVal = Object.values(situacaoContagem);
-            const cmap = { 'Pendente Execução': '#10b981', 'Executada em Campo': '#f59e0b', 'Pendencia Vivo': '#8b5cf6' };
+            const getColorSituacao = (label) => {
+                const n = normalizarTexto(label);
+                if (n.includes('executada')) return '#10b981'; // Verde
+                if (n.includes('pendente') && !n.includes('vivo')) return '#f59e0b'; // Laranja
+                if (n.includes('vivo')) return '#8b5cf6'; // Roxo
+                return '#0284c7';
+            };
             chartSituacaoObj = new Chart(ctxS, {
                 type: 'doughnut',
                 data: {
                     labels: sLab,
-                    datasets: [{ data: sVal, backgroundColor: sLab.map(l => cmap[l] || '#0284c7'), borderWidth: 2, borderColor: '#fff' }]
+                    datasets: [{ data: sVal, backgroundColor: sLab.map(l => getColorSituacao(l)), borderWidth: 2, borderColor: '#fff' }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, layout: { padding: 18 },
+                    responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 44, bottom: 44, left: 48, right: 48 } },
                     plugins: {
                         legend: { display: false },
-                        datalabels: { color: '#475569', font: { size: 9, weight: 'bold' }, anchor: 'end', align: 'end', offset: 2, formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${dados.length ? ((v/dados.length)*100).toFixed(1) : 0}%)` }
+                        datalabels: {
+                            clip: false,
+                            color: '#1e293b',
+                            font: { size: 11, weight: 'bold', family: 'Inter, sans-serif' },
+                            textAlign: 'center',
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 6,
+                            formatter: (v, c) => `${c.chart.data.labels[c.dataIndex]}\n(${v} - ${dados.length ? ((v/dados.length)*100).toFixed(1) : 0}%)`
+                        }
                     }
                 }
             });
