@@ -44,12 +44,6 @@
                 <p id="hora-alteracao" class="text-sm font-bold text-white font-mono">--/--/---- --:--:--</p>
             </div>
 
-            <!-- Flag para Ocultar/Mostrar Valores -->
-            <button id="btn-toggle-valores" onclick="toggleValores()" class="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs px-3.5 py-2.5 rounded-xl transition" title="Ocultar ou mostrar valores financeiros">
-                <i id="icon-toggle-valores" class="fa-regular fa-eye"></i>
-                <span id="txt-toggle-valores">Ocultar Valores</span>
-            </button>
-
             <button onclick="carregarDados()" class="flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shadow-md">
                 <i class="fa-solid fa-arrows-rotate"></i>
                 <span>Sincronizar</span>
@@ -78,10 +72,10 @@
             </div>
             <div class="flex items-baseline justify-between my-1">
                 <p id="kpi-recebidas" class="text-3xl font-black text-slate-800">0</p>
-                <span class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-bold valor-financeiro">Baremo: R$ 166,72</span>
+                <span class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-bold valor-financeiro valor-oculto">Baremo: R$ 166,72</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-total-prisma" class="text-xs font-black text-slate-800 valor-financeiro">R$ 0,00</p>
+                <p id="fin-total-prisma" class="text-xs font-black text-slate-800 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
@@ -96,7 +90,7 @@
                 <span id="pct-programados" class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-prog-prisma" class="text-xs font-black text-indigo-700 valor-financeiro">R$ 0,00</p>
+                <p id="fin-prog-prisma" class="text-xs font-black text-indigo-700 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
@@ -111,7 +105,7 @@
                 <span id="pct-executadas" class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-exec-prisma" class="text-xs font-black text-emerald-700 valor-financeiro">R$ 0,00</p>
+                <p id="fin-exec-prisma" class="text-xs font-black text-emerald-700 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
@@ -126,7 +120,7 @@
                 <span id="pct-pendentes" class="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-pend-prisma" class="text-xs font-black text-amber-700 valor-financeiro">R$ 0,00</p>
+                <p id="fin-pend-prisma" class="text-xs font-black text-amber-700 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
@@ -141,7 +135,7 @@
                 <span id="pct-tel" class="text-[10px] bg-sky-50 text-sky-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-tel-prisma" class="text-xs font-black text-sky-700 valor-financeiro">R$ 0,00</p>
+                <p id="fin-tel-prisma" class="text-xs font-black text-sky-700 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
@@ -156,22 +150,28 @@
                 <span id="pct-vivo" class="text-[10px] bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold">0% do total</span>
             </div>
             <div class="border-t border-slate-100 pt-1.5 text-right">
-                <p id="fin-vivo-prisma" class="text-xs font-black text-purple-700 valor-financeiro">R$ 0,00</p>
+                <p id="fin-vivo-prisma" class="text-xs font-black text-purple-700 valor-financeiro valor-oculto">R$ 0,00</p>
             </div>
         </div>
 
     </section>
 
-    <!-- PAINEL DE FILTROS MÚLTIPLA ESCOLHA -->
+    <!-- PAINEL DE FILTROS MÚLTIPLA ESCOLHA + CHECKBOX DISCRETO VISUALIZAR VALORES -->
     <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
             <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
                 <i class="fa-solid fa-filter text-sky-500 mr-1.5"></i>Filtros de Pesquisa (Múltipla Escolha)
             </span>
-            <button onclick="limparFiltros()" class="flex items-center space-x-1 text-xs text-slate-500 hover:text-rose-600 font-semibold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition border border-slate-200">
-                <i class="fa-solid fa-filter-circle-xmark"></i>
-                <span>Limpar Filtros</span>
-            </button>
+            <div class="flex items-center space-x-4">
+                <label class="flex items-center space-x-1.5 text-xs font-semibold text-slate-600 cursor-pointer select-none hover:text-slate-900">
+                    <input type="checkbox" id="chk-visualizar-valores" onchange="toggleValores(this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+                    <span>Visualizar Valores</span>
+                </label>
+                <button onclick="limparFiltros()" class="flex items-center space-x-1 text-xs text-slate-500 hover:text-rose-600 font-semibold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition border border-slate-200">
+                    <i class="fa-solid fa-filter-circle-xmark"></i>
+                    <span>Limpar Filtros</span>
+                </button>
+            </div>
         </div>
 
         <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-2.5" id="container-filtros">
@@ -179,40 +179,38 @@
         </div>
     </section>
 
-    <!-- GRÁFICOS GERENCIAIS -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">DEMANDA X EXECUÇÃO POR DIA</h3>
-            <div class="h-64">
+    <!-- LINHA 1 (MODELO PROJETOS ESPECIAIS): DEMANDA X EXECUÇÃO (ESQUERDA) + CONSOLIDADO POR ÁREA (DIREITA) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+            <div class="mb-3">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">DEMANDA X EXECUÇÃO POR DIA</h3>
+                <p class="text-[11px] text-slate-400">Acompanhamento diário de recebidas, programadas, executadas e saldo acumulado</p>
+            </div>
+            <div class="h-72 flex-1">
                 <canvas id="chartEvolucao"></canvas>
             </div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">DISTRIBUIÇÃO DAS PENDÊNCIAS</h3>
-            <div class="h-64">
-                <canvas id="chartMotivos"></canvas>
-            </div>
-        </div>
-    </div>
 
-    <!-- CONSOLIDADO POR ÁREA (65%) + GRÁFICOS DE PIZZA/ROSCA (35%) -->
-    <div class="flex flex-col lg:flex-row gap-4 items-stretch">
-        
-        <section class="w-full lg:w-[65%] bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <section class="lg:col-span-5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <div>
-                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">CONSOLIDADO POR ÁREA OPERACIONAL</h3>
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">CONSOLIDADO POR ÁREA OPERACIONAL</h3>
+                        <p class="text-[11px] text-slate-400">Avanço de execução e impedimentos por regional</p>
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left text-slate-600">
+                    <table class="w-full text-[11px] text-left text-slate-600">
                         <thead class="bg-slate-50 text-slate-500 uppercase font-bold border-b border-slate-200">
                             <tr>
-                                <th class="p-2.5 text-left">Área</th>
-                                <th class="p-2.5 text-center">Recebidas</th>
-                                <th class="p-2.5 text-center">Executadas</th>
-                                <th class="p-2.5 text-center">Pendentes</th>
-                                <th class="p-2.5 text-center bg-sky-50 text-sky-600 font-extrabold rounded-tl-lg">IMPED. TEL</th>
-                                <th class="p-2.5 text-center bg-purple-50/70 text-purple-700">AGENDAMENTO</th>
-                                <th class="p-2.5 text-center bg-purple-50/70 text-purple-700">REDE / EXTERNA</th>
-                                <th class="p-2.5 text-center bg-purple-50/70 text-purple-700 rounded-tr-lg">SCRIPT / ILHA</th>
+                                <th class="p-2 text-left">Área</th>
+                                <th class="p-2 text-center">Rec.</th>
+                                <th class="p-2 text-center">Exec.</th>
+                                <th class="p-2 text-center">Pend.</th>
+                                <th class="p-2 text-center bg-sky-50 text-sky-600 font-extrabold">TEL</th>
+                                <th class="p-2 text-center bg-purple-50/70 text-purple-700">AGEND.</th>
+                                <th class="p-2 text-center bg-purple-50/70 text-purple-700">REDE</th>
+                                <th class="p-2 text-center bg-purple-50/70 text-purple-700">SCRIPT</th>
                             </tr>
                         </thead>
                         <tbody id="tbody-area" class="divide-y divide-slate-100"></tbody>
@@ -221,23 +219,30 @@
                 </div>
             </div>
         </section>
+    </div>
 
-        <div class="w-full lg:w-[35%] flex flex-col sm:flex-row gap-3">
-            <section class="w-full sm:w-1/2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">MOTIVOS DE REPROGRAMAÇÃO</h3>
-                <div class="h-64 flex items-center justify-center relative">
-                    <canvas id="chartReprogramacao"></canvas>
-                </div>
-            </section>
-
-            <section class="w-full sm:w-1/2 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                <h3 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">SITUAÇÃO DA ATIVIDADE</h3>
-                <div class="h-64 flex items-center justify-center relative">
-                    <canvas id="chartSituacao"></canvas>
-                </div>
-            </section>
+    <!-- LINHA 2: DISTRIBUIÇÃO DAS PENDÊNCIAS + MOTIVOS DE REPROGRAMAÇÃO + SITUAÇÃO DA ATIVIDADE -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">DISTRIBUIÇÃO DAS PENDÊNCIAS</h3>
+            <div class="h-64 flex-1">
+                <canvas id="chartMotivos"></canvas>
+            </div>
         </div>
 
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">MOTIVOS DE REPROGRAMAÇÃO</h3>
+            <div class="h-64 flex items-center justify-center relative flex-1">
+                <canvas id="chartReprogramacao"></canvas>
+            </div>
+        </section>
+
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">SITUAÇÃO DA ATIVIDADE</h3>
+            <div class="h-64 flex items-center justify-center relative flex-1">
+                <canvas id="chartSituacao"></canvas>
+            </div>
+        </section>
     </div>
 
     <!-- TABELA DETALHADA -->
@@ -327,7 +332,6 @@
 
         const CSV_ORIGINAL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSal4I1LQGFkVZipyOLlY_OMR4LFLofU-dOSHZprenGm0aBMcxuEDNnnHkI5jfeuj7WTNwuVrs1zp65/pub?gid=1085677200&single=true&output=csv';
         const CSV_ULTIMA_ALTERACAO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSal4I1LQGFkVZipyOLlY_OMR4LFLofU-dOSHZprenGm0aBMcxuEDNnnHkI5jfeuj7WTNwuVrs1zp65/pub?gid=595427590&single=true&output=csv';
-        // Opcional: cole aqui a URL do Web App (doPost) do Google Apps Script para salvar edições direto na planilha
         const WEB_APP_URL = '';
 
         const PROXY_RAPIDO = 'https://corsproxy.io/?';
@@ -335,7 +339,6 @@
 
         let dadosGlobais = [];
         let dadosFiltradosAtuais = [];
-        let valoresOcultos = false;
         let siteEmEdicao = null;
 
         let chartEvolucaoObj = null;
@@ -368,41 +371,46 @@
             });
         });
 
-        function toggleValores() {
-            valoresOcultos = !valoresOcultos;
+        function toggleValores(mostrar) {
             document.querySelectorAll('.valor-financeiro').forEach(el => {
-                el.classList.toggle('valor-oculto', valoresOcultos);
+                el.classList.toggle('valor-oculto', !mostrar);
             });
-            const icon = document.getElementById('icon-toggle-valores');
-            const txt = document.getElementById('txt-toggle-valores');
-            if (valoresOcultos) {
-                icon.className = 'fa-regular fa-eye-slash';
-                txt.innerText = 'Mostrar Valores';
-            } else {
-                icon.className = 'fa-regular fa-eye';
-                txt.innerText = 'Ocultar Valores';
-            }
         }
 
         function normalizarTexto(txt) {
             return String(txt || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
         }
 
+        // Converte MM/DD/AAAA (padrão exportado pelo Sheets) ou MM/DD para ISO (AAAA-MM-DD)
         function converterDataParaIso(str) {
             if (!str) return '';
-            const partes = str.split('/');
+            const limpo = String(str).trim().split(' ')[0];
+            const partes = limpo.split('/');
             if (partes.length === 2) {
-                const p1 = partes[0].padStart(2, '0');
-                const p2 = partes[1].padStart(2, '0');
+                const mes = partes[0].padStart(2, '0');
+                const dia = partes[1].padStart(2, '0');
                 const ano = new Date().getFullYear().toString();
-                return `${ano}-${p1}-${p2}`;
+                return `${ano}-${mes}-${dia}`;
             } else if (partes.length === 3) {
-                const p1 = partes[0].padStart(2, '0');
-                const p2 = partes[1].padStart(2, '0');
-                const p3 = partes[2].length === 2 ? '20' + partes[2] : partes[2];
-                return `${p3}-${p2}-${p1}`;
+                let p1 = parseInt(partes[0], 10);
+                let p2 = parseInt(partes[1], 10);
+                const ano = partes[2].length === 2 ? '20' + partes[2] : partes[2];
+                // Se o primeiro número for > 12, já está em DD/MM/AAAA
+                if (p1 > 12) {
+                    return `${ano}-${String(p2).padStart(2, '0')}-${String(p1).padStart(2, '0')}`;
+                }
+                // Caso padrão da planilha: MM/DD/AAAA -> AAAA-MM-DD
+                return `${ano}-${String(p1).padStart(2, '0')}-${String(p2).padStart(2, '0')}`;
             }
             return '';
+        }
+
+        // Converte MM/DD/AAAA para DD/MM/AAAA (Brasil)
+        function formatarDataBr(str) {
+            const iso = converterDataParaIso(str);
+            if (!iso) return str || '';
+            const [ano, mes, dia] = iso.split('-');
+            return `${dia}/${mes}/${ano}`;
         }
 
         async function carregarDados() {
@@ -423,7 +431,6 @@
                 });
             }
 
-            // Atualiza Última Alteração via aba Config (Macro) ou horário local
             if (CSV_ULTIMA_ALTERACAO) {
                 const urlAlt = CSV_ULTIMA_ALTERACAO + cacheBuster;
                 let alt = await buscarCSVComTimeout(urlAlt);
@@ -455,18 +462,6 @@
             }
         }
 
-        function formatarDataBr(str) {
-            if (!str) return '';
-            const partes = str.split('/');
-            if (partes.length === 3) {
-                const p1 = partes[0].padStart(2, '0');
-                const p2 = partes[1].padStart(2, '0');
-                const p3 = partes[2].length === 2 ? '20' + partes[2] : partes[2];
-                return `${p2}/${p1}/${p3}`;
-            }
-            return str;
-        }
-
         function processarResultados(rawRows) {
             dadosGlobais = rawRows.map(item => {
                 const keys = Object.keys(item);
@@ -480,24 +475,12 @@
                 const previsaoStr = getVal('Previsão de execução');
                 const programadoVivoStr = getVal('Programação') || getVal('Prioridade Vivo');
 
-                let ano = '', mes = '', dataFormatadaBr = dataCriacaoStr, dataIso = '';
-                if (dataCriacaoStr) {
-                    const partes = dataCriacaoStr.split('/');
-                    if (partes.length === 2) {
-                        const p1 = partes[0].padStart(2, '0');
-                        const p2 = partes[1].padStart(2, '0');
-                        mes = p1; ano = new Date().getFullYear().toString();
-                        dataFormatadaBr = `${p2}/${mes}/${ano}`;
-                        dataIso = `${ano}-${mes}-${p2}`;
-                    } else if (partes.length === 3) {
-                        const p1 = partes[0].padStart(2, '0');
-                        const p2 = partes[1].padStart(2, '0');
-                        const p3 = partes[2].length === 2 ? '20' + partes[2] : partes[2];
-                        mes = p1; ano = p3;
-                        dataFormatadaBr = `${p2}/${mes}/${ano}`;
-                        dataIso = `${ano}-${mes}-${p2}`;
-                    }
-                }
+                const dataIso = converterDataParaIso(dataCriacaoStr);
+                const dataBr = dataIso ? formatarDataBr(dataCriacaoStr) : dataCriacaoStr;
+                const [ano, mes] = dataIso ? dataIso.split('-') : ['', ''];
+
+                const previsaoIso = converterDataParaIso(previsaoStr);
+                const previsaoBr = previsaoIso ? formatarDataBr(previsaoStr) : (previsaoStr || '');
 
                 const temDataExec = (previsaoStr || '').trim() !== '' && normalizarTexto(previsaoStr) !== 'pendente';
                 const ehPassivo = normalizarTexto(programadoVivoStr) === 'passivo';
@@ -520,10 +503,10 @@
                     area: getVal('Area') || 'Outros',
                     coordenador: getVal('Coordenador TEL') || 'N/I',
                     dataCriacao: dataCriacaoStr,
-                    dataBr: dataFormatadaBr,
+                    dataBr: dataBr,
                     dataIso: dataIso,
-                    previsaoExecucao: formatarDataBr(previsaoStr),
-                    previsaoIso: converterDataParaIso(previsaoStr),
+                    previsaoExecucao: previsaoBr,
+                    previsaoIso: previsaoIso,
                     programadoVivo: programadoVivoStr,
                     isProgramado: eProgramado ? 'Sim' : 'Não',
                     motivosReprogramacao: motivosReprog,
@@ -698,16 +681,82 @@
                 data: {
                     labels: labelsBr,
                     datasets: [
-                        { type: 'bar', label: 'Demandas Recebidas', data: recebidas, backgroundColor: '#0284c7', borderRadius: 6 },
-                        { type: 'bar', label: 'Programados (Prev. Execução)', data: programados, backgroundColor: 'rgba(56, 189, 248, 0.65)', borderColor: '#38bdf8', borderWidth: 1, borderRadius: 6 },
-                        { type: 'bar', label: 'Executadas', data: executadas, backgroundColor: '#10b981', borderRadius: 6 },
-                        { type: 'line', label: 'Saldo Acumulado', data: saldoAcumulado, borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2, pointRadius: 3, fill: false, tension: 0.2 }
+                        {
+                            type: 'bar',
+                            label: 'Demandas Recebidas',
+                            data: recebidas,
+                            backgroundColor: '#0284c7',
+                            borderRadius: 6,
+                            datalabels: {
+                                display: (c) => c.dataset.data[c.dataIndex] > 0,
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#0369a1',
+                                font: { size: 10, weight: 'bold' }
+                            }
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Programados (Prev. Execução)',
+                            data: programados,
+                            backgroundColor: 'rgba(56, 189, 248, 0.75)',
+                            borderColor: '#38bdf8',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            datalabels: {
+                                display: (c) => c.dataset.data[c.dataIndex] > 0,
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#0284c7',
+                                font: { size: 10, weight: 'bold' }
+                            }
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Executadas',
+                            data: executadas,
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            datalabels: {
+                                display: (c) => c.dataset.data[c.dataIndex] > 0,
+                                anchor: 'end',
+                                align: 'top',
+                                color: '#047857',
+                                font: { size: 10, weight: 'bold' }
+                            }
+                        },
+                        {
+                            type: 'line',
+                            label: 'Saldo Acumulado',
+                            data: saldoAcumulado,
+                            borderColor: '#ef4444',
+                            backgroundColor: '#ef4444',
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            fill: false,
+                            tension: 0.2,
+                            datalabels: {
+                                display: true,
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 4,
+                                color: '#b91c1c',
+                                font: { size: 10, weight: 'bold' }
+                            }
+                        }
                     ]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: '#475569' } }, datalabels: { display: false } },
-                    scales: { x: { ticks: { color: '#64748b' }, grid: { display: false } }, y: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' } } }
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } },
+                    plugins: {
+                        legend: { labels: { color: '#475569' } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#64748b' }, grid: { display: false } },
+                        y: { ticks: { color: '#64748b' }, grid: { color: '#f1f5f9' }, beginAtZero: true }
+                    }
                 }
             });
         }
@@ -794,26 +843,26 @@
             document.getElementById('tbody-area').innerHTML = Object.keys(porArea).map(a => {
                 const i = porArea[a];
                 return `<tr class="hover:bg-slate-50 transition">
-                    <td class="p-2.5 font-bold text-slate-800">${a}</td>
-                    <td class="p-2.5 font-semibold text-center">${i.r}</td>
-                    <td class="p-2.5 text-emerald-600 font-bold text-center">${i.e}</td>
-                    <td class="p-2.5 text-amber-600 font-bold text-center">${i.r - i.e}</td>
-                    <td class="p-2.5 text-sky-600 font-bold text-center bg-sky-50/70">${i.t}</td>
-                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.ag}</td>
-                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.rd}</td>
-                    <td class="p-2.5 text-purple-700 text-center bg-purple-50/30">${i.sc}</td>
+                    <td class="p-2 font-bold text-slate-800 whitespace-nowrap">${a}</td>
+                    <td class="p-2 font-semibold text-center">${i.r}</td>
+                    <td class="p-2 text-emerald-600 font-bold text-center">${i.e}</td>
+                    <td class="p-2 text-amber-600 font-bold text-center">${i.r - i.e}</td>
+                    <td class="p-2 text-sky-600 font-bold text-center bg-sky-50/70">${i.t}</td>
+                    <td class="p-2 text-purple-700 text-center bg-purple-50/30">${i.ag}</td>
+                    <td class="p-2 text-purple-700 text-center bg-purple-50/30">${i.rd}</td>
+                    <td class="p-2 text-purple-700 text-center bg-purple-50/30">${i.sc}</td>
                 </tr>`;
             }).join('');
 
             document.getElementById('tfoot-area').innerHTML = `<tr>
-                <td class="p-2.5 font-black">TOTAL</td>
-                <td class="p-2.5 text-center font-black">${totR}</td>
-                <td class="p-2.5 text-center text-emerald-700 font-black">${totE}</td>
-                <td class="p-2.5 text-center text-amber-700 font-black">${totR - totE}</td>
-                <td class="p-2.5 text-center text-sky-700 font-black bg-sky-100/70">${totTel}</td>
-                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totAg}</td>
-                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totRd}</td>
-                <td class="p-2.5 text-center text-purple-800 font-black bg-purple-100/60">${totSc}</td>
+                <td class="p-2 font-black">TOTAL</td>
+                <td class="p-2 text-center font-black">${totR}</td>
+                <td class="p-2 text-center text-emerald-700 font-black">${totE}</td>
+                <td class="p-2 text-center text-amber-700 font-black">${totR - totE}</td>
+                <td class="p-2 text-center text-sky-700 font-black bg-sky-100/70">${totTel}</td>
+                <td class="p-2 text-center text-purple-800 font-black bg-purple-100/60">${totAg}</td>
+                <td class="p-2 text-center text-purple-800 font-black bg-purple-100/60">${totRd}</td>
+                <td class="p-2 text-center text-purple-800 font-black bg-purple-100/60">${totSc}</td>
             </tr>`;
 
             // Pizza Reprogramação
@@ -914,6 +963,7 @@
             if (d) {
                 d.situacao = document.getElementById('edit-situacao').value;
                 d.previsaoExecucao = document.getElementById('edit-previsao').value;
+                d.previsaoIso = converterDataParaIso(d.previsaoExecucao);
                 d.resumoPendencias = document.getElementById('edit-pendencias').value;
                 const motivoTxt = document.getElementById('edit-motivo-reprog').value.trim();
                 d.motivosReprogramacao = motivoTxt ? motivoTxt.split(';').map(s => s.trim()).filter(Boolean) : [];
@@ -952,7 +1002,6 @@
                 wb.creator = 'Portal HL5 - PLIN SPI';
                 wb.created = new Date();
 
-                // ABA 1: DASHBOARD (Com KPIs e Imagens dos Gráficos)
                 const wsDash = wb.addWorksheet('Dashboard', { views: [{ showGridLines: false }] });
                 wsDash.mergeCells('B2:N2');
                 const title = wsDash.getCell('B2');
@@ -1004,7 +1053,6 @@
                 addCanvasImg('chartSituacao', { col: 6, row: 24 }, { width: 220, height: 220 });
                 addCanvasImg('chartReprogramacao', { col: 10, row: 24 }, { width: 220, height: 220 });
 
-                // ABA 2: BASE ANALÍTICA (Colunas separadas corretamente)
                 const wsBase = wb.addWorksheet('Base Analitica');
                 const headers = ['Site', 'OS PRISMA', 'Cidade', 'Área', 'Coordenador TEL', 'Data Criação', 'Previsão Execução', 'Situação', 'Reprogramações', 'Responsabilidade', 'Resumo Pendências', 'Motivos Reprogramação', 'Observações', 'Valor Prisma'];
                 const headerRow = wsBase.addRow(headers);
